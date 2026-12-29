@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dnnldfg5hvsli"]
 
-[ext_resource type="PackedScene" uid="uid://cpjtloqh78nyw" path="res://ground.tscn" id="1_ig7tw"]
+[ext_resource type="PackedScene" uid="uid://cpjtloqh78nyw" path="res://scenes/ground.tscn" id="1_o5qli"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_h2yge"]
 
@@ -13,7 +13,7 @@ sky = SubResource("Sky_0xm2m")
 
 [node name="main" type="Node3D" unique_id=743044976]
 
-[node name="ground" parent="." unique_id=1315589238 instance=ExtResource("1_ig7tw")]
+[node name="ground" parent="." unique_id=1315589238 instance=ExtResource("1_o5qli")]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1634406229]
 environment = SubResource("Environment_ig7tw")
