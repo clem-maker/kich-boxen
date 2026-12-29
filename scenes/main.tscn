@@ -1,12 +1,9 @@
 [gd_scene format=3 uid="uid://bjf13p611a8ac"]
 
 [ext_resource type="PackedScene" uid="uid://be0s2d3cgi8s1" path="res://scenes/player.tscn" id="1_o5qli"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_0wfyh"]
-size = Vector3(100, 0.1, 100)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_sugp2"]
-size = Vector3(100, 0.1, 100)
+[ext_resource type="PackedScene" uid="uid://cpjtloqh78nyw" path="res://ground.tscn" id="2_0wfyh"]
+[ext_resource type="ArrayMesh" uid="uid://0364s5rjraib" path="res://assets/blender modelle/Untitled.obj" id="3_sugp2"]
+[ext_resource type="PackedScene" uid="uid://cqqmxqb4lou1o" path="res://scenes/object.tscn" id="4_jyhfs"]
 
 [sub_resource type="Environment" id="Environment_o5qli"]
 
@@ -18,13 +15,14 @@ shadow_enabled = true
 
 [node name="player" parent="." unique_id=2088715150 instance=ExtResource("1_o5qli")]
 
-[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=619894560]
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D" unique_id=717565609]
-mesh = SubResource("BoxMesh_0wfyh")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=1675799816]
-shape = SubResource("BoxShape3D_sugp2")
-
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=731581381]
 environment = SubResource("Environment_o5qli")
+
+[node name="ground" parent="." unique_id=1315589238 instance=ExtResource("2_0wfyh")]
+
+[node name="Untitled" type="MeshInstance3D" parent="." unique_id=1063125012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4960713, 1.25, 4.8948402)
+mesh = ExtResource("3_sugp2")
+
+[node name="object" parent="." unique_id=1873309459 instance=ExtResource("4_jyhfs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8726463, -6.3656616)

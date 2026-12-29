@@ -306,6 +306,16 @@ func _physics_process(delta: float) -> void:
 		play_animation(idle_animation)
 
 	move_and_slide()
+	for i in range(get_slide_collision_count()):
+
+		var collision := get_slide_collision(i)
+		var body := collision.get_collider()
+
+		if body is RigidBody3D:
+
+			body.apply_central_impulse(
+				-collision.get_normal() * 2.5
+			)
 
 
 func attack() -> void:
