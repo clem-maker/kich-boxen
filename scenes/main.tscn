@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dnnldfg5hvsli"]
 
-[ext_resource type="PackedScene" uid="uid://cpjtloqh78nyw" path="res://scenes/ground.tscn" id="1_o5qli"]
+[ext_resource type="PackedScene" uid="uid://cpjtloqh78nyw" path="res://scenes/ground/ground.tscn" id="1_o5qli"]
+[ext_resource type="PackedScene" uid="uid://dv637xnbpqa5d" path="res://scenes/charakter_clemens.tscn" id="2_0wfyh"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_h2yge"]
 
@@ -23,3 +24,6 @@ transform = Transform3D(0.43301272, 0.17677653, -0.88388354, 0.24999996, 0.91855
 light_color = Color(0.9411765, 1, 0.85882354, 1)
 light_energy = 1.5
 shadow_enabled = true
+
+[node name="Charakter_clemens" parent="." unique_id=1414974444 instance=ExtResource("2_0wfyh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
