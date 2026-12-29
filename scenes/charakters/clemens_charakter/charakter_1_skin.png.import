@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbxehp3w45dbt"
-path.s3tc="res://.godot/imported/charakter_1_skin.png-9d612bc6540660ad6b60bac17e785ca3.s3tc.ctex"
+path.s3tc="res://.godot/imported/charakter_1_skin.png-da3dc36de9de9c627e7da29698049ae7.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -14,8 +14,8 @@ generator_parameters={
 
 [deps]
 
-source_file="res://scenes/charakters/charakter_1_skin.png"
-dest_files=["res://.godot/imported/charakter_1_skin.png-9d612bc6540660ad6b60bac17e785ca3.s3tc.ctex"]
+source_file="res://scenes/charakters/clemens_charakter/charakter_1_skin.png"
+dest_files=["res://.godot/imported/charakter_1_skin.png-da3dc36de9de9c627e7da29698049ae7.s3tc.ctex"]
 
 [params]
 

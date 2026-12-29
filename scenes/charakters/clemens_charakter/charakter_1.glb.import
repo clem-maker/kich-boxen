@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://cdjee0w4ontg2"
-path="res://.godot/imported/charakter_1.glb-f9a3fcc0bd8d1898ed7cf66ef4f6c837.scn"
+path="res://.godot/imported/charakter_1.glb-539631f9ce41764ad5fdac15249ef6cd.scn"
 
 [deps]
 
-source_file="res://scenes/charakters/charakter_1.glb"
-dest_files=["res://.godot/imported/charakter_1.glb-f9a3fcc0bd8d1898ed7cf66ef4f6c837.scn"]
+source_file="res://scenes/charakters/clemens_charakter/charakter_1.glb"
+dest_files=["res://.godot/imported/charakter_1.glb-539631f9ce41764ad5fdac15249ef6cd.scn"]
 
 [params]
 
