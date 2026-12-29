@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://be0s2d3cgi8s1"]
+
+[ext_resource type="Script" uid="uid://b4o6tsqhegv5x" path="res://scripts/player.gd" id="1_g2els"]
+[ext_resource type="PackedScene" uid="uid://px1ciusdqh4m" path="res://assets/animations/Idle.fbx" id="3_qhqgy"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_o5qli"]
+radius = 0.35
+height = 1.8
+
+[node name="player" type="CharacterBody3D" unique_id=2088715150]
+script = ExtResource("1_g2els")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=791318732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_o5qli")
+
+[node name="Visual" type="Node3D" parent="." unique_id=2033555976]
+
+[node name="Idle" parent="Visual" unique_id=112918772 instance=ExtResource("3_qhqgy")]
+transform = Transform3D(10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0)
+
+[node name="CameraPivot" type="Node3D" parent="." unique_id=1912552933]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=1784395933]
+spring_length = 4.0
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=640476186]
+current = true
