@@ -17,9 +17,7 @@ func _physics_process(delta: float) -> void:
 	# Get the input direction and handle the movement/deceleration.
 	# As good practice, you should replace UI actions with custom gameplay actions.
 	var input_dir :Vector2= Input.get_vector("left","right","up","down")
-	var direction: Vector3 = Vector3(input_dir.x,0,-input_dir.y)
-	
-	
+	var direction: Vector3 = Vector3(input_dir.x,get_gravity().y,-input_dir.y)
 	velocity = direction * SPEED
 	
 
