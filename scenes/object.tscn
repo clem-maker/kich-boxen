@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://cqqmxqb4lou1o"]
 
+[ext_resource type="Script" uid="uid://cfeqrjrnllyeg" path="res://scripts/physics_object.gd" id="1_pkda2"]
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_cbfvs"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pkda2"]
@@ -9,6 +11,7 @@ albedo_color = Color(0.44525903, 0.60296774, 1, 1)
 material = SubResource("StandardMaterial3D_pkda2")
 
 [node name="object" type="RigidBody3D" unique_id=1873309459]
+script = ExtResource("1_pkda2")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=693511855]
 shape = SubResource("BoxShape3D_cbfvs")
