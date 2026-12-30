@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://be0s2d3cgi8s1"]
 
 [ext_resource type="Script" uid="uid://b4o6tsqhegv5x" path="res://scripts/player.gd" id="1_g2els"]
+[ext_resource type="Script" uid="uid://bjwpopjynygfg" path="res://scripts/ghost_wobble.gd" id="3_dqkch"]
 [ext_resource type="PackedScene" uid="uid://px1ciusdqh4m" path="res://assets/animations/Idle.fbx" id="3_qhqgy"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_o5qli"]
@@ -15,7 +16,7 @@ radius = 1.5
 
 [node name="player" type="CharacterBody3D" unique_id=2088715150]
 script = ExtResource("1_g2els")
-ghost_jump_force = 30.0
+ghost_jump_force = 20.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=791318732]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
@@ -25,6 +26,9 @@ shape = SubResource("CapsuleShape3D_o5qli")
 
 [node name="Idle" parent="Visual" unique_id=112918772 instance=ExtResource("3_qhqgy")]
 transform = Transform3D(10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0)
+
+[node name="Skeleton3D" parent="Visual/Idle" index="0" unique_id=1456662853]
+script = ExtResource("3_dqkch")
 
 [node name="AttackHitbox" type="Area3D" parent="Visual" unique_id=1146523856]
 
@@ -50,3 +54,5 @@ spring_length = 4.0
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=640476186]
 current = true
+
+[editable path="Visual/Idle"]
