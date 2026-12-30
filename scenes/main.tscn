@@ -2,6 +2,8 @@
 
 [ext_resource type="PackedScene" uid="uid://cpjtloqh78nyw" path="res://scenes/ground/ground.tscn" id="1_o5qli"]
 [ext_resource type="PackedScene" uid="uid://dv637xnbpqa5d" path="res://scenes/charakter_clemens.tscn" id="2_0wfyh"]
+[ext_resource type="PackedScene" uid="uid://be0s2d3cgi8s1" path="res://scenes/player.tscn" id="3_sugp2"]
+[ext_resource type="PackedScene" uid="uid://cqqmxqb4lou1o" path="res://scenes/object.tscn" id="4_jyhfs"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_h2yge"]
 
@@ -27,3 +29,9 @@ shadow_enabled = true
 
 [node name="Charakter_clemens" parent="." unique_id=1414974444 instance=ExtResource("2_0wfyh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="player" parent="." unique_id=2088715150 instance=ExtResource("3_sugp2")]
+
+[node name="object" parent="." unique_id=1873309459 instance=ExtResource("4_jyhfs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8955612, -4.875496)
+mass = 2.0
