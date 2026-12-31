@@ -69,10 +69,7 @@ var throw_requested: bool = false
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	super._ready()
-	camera_pivot.top_level = false
-	spring_arm.top_level = false
-	camera.top_level = false
+	#super._ready()
 
 	camera_pivot.position = Vector3(0, 1.5, 0)
 	spring_arm.spring_length = camera_distance
