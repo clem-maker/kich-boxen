@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://dv637xnbpqa5d"]
 
 [ext_resource type="Script" uid="uid://dfw6va1pqbfwd" path="res://scripts/charakter_clemens.gd" id="1_bd811"]
-[ext_resource type="ArrayMesh" uid="uid://d0wvglmkm3bbi" path="res://scenes/charakters/clemens_charakter/charakter_1.obj" id="2_07io7"]
-[ext_resource type="Texture2D" uid="uid://b5ra35aa5fuvw" path="res://scenes/charakters/clemens_charakter/skin.png" id="3_mtdll"]
+[ext_resource type="ArrayMesh" uid="uid://d0wvglmkm3bbi" path="res://assets/blender modelle/charakters/clemens_charakter/charakter_1.obj" id="2_07io7"]
+[ext_resource type="Texture2D" uid="uid://b5ra35aa5fuvw" path="res://assets/blender modelle/charakters/clemens_charakter/skin.png" id="3_mtdll"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_18lqa"]
 albedo_texture = ExtResource("3_mtdll")

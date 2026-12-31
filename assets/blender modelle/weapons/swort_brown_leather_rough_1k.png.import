@@ -2,17 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b5ra35aa5fuvw"
-path.s3tc="res://.godot/imported/skin.png-61c42eb832442a4a67bded104c85a1d8.s3tc.ctex"
+uid="uid://df5kbpy5tmi2k"
+path.s3tc="res://.godot/imported/swort_brown_leather_rough_1k.png-1329648dc129189d53477d6a7f8bef8e.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
+generator_parameters={
+"md5": "773d3ca6198f28a17543ce557d17d9be"
+}
 
 [deps]
 
-source_file="res://scenes/charakters/clemens_charakter/skin.png"
-dest_files=["res://.godot/imported/skin.png-61c42eb832442a4a67bded104c85a1d8.s3tc.ctex"]
+source_file="res://assets/blender modelle/weapons/swort_brown_leather_rough_1k.png"
+dest_files=["res://.godot/imported/swort_brown_leather_rough_1k.png-1329648dc129189d53477d6a7f8bef8e.s3tc.ctex"]
 
 [params]
 
