@@ -68,11 +68,8 @@ var throw_requested: bool = false
 # =========================
 
 func _ready() -> void:
-
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
 	super._ready()
-
 	camera_pivot.top_level = false
 	spring_arm.top_level = false
 	camera.top_level = false
@@ -301,20 +298,8 @@ func _physics_process(delta: float) -> void:
 
 
 	# WASD
-	var input_direction := Vector2.ZERO
-
-	if Input.is_physical_key_pressed(KEY_W):
-		input_direction.y -= 1.0
-
-	if Input.is_physical_key_pressed(KEY_S):
-		input_direction.y += 1.0
-
-	if Input.is_physical_key_pressed(KEY_A):
-		input_direction.x -= 1.0
-
-	if Input.is_physical_key_pressed(KEY_D):
-		input_direction.x += 1.0
-
+	var input_direction :Vector2 = Vector2.ZERO
+	input_direction = Input.get_vector("left","right","up","down")
 	input_direction = input_direction.normalized()
 
 	var direction := (
