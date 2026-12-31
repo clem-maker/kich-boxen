@@ -1,708 +1,134 @@
-
+class_name ArenaPlayer
 extends "res://scripts/arena_body.gd"
 
-# MOVEMENT
-@export var walk_speed: float = 4.0
-@export var acceleration: float = 15.0
-@export var rotation_speed: float = 12.0
-@export var gravity: float = 9.8
-@export var jump_force: float = 6.5
+# Namen so eintragen, wie sie im AnimationPlayer stehen
+const IDLE_ANIMATION : StringName = &"mixamo_com"
+const WALK_ANIMATION : StringName = &"walking/mixamo_com"
+const ATTACK_ANIMATION : StringName = &"attack/mixamo_com"
 
-# COMBAT
-@export var punch_force: float = 12.0
-@export var punch_upward_force: float = 4.0
-@export var punch_delay: float = 0.2
-@export var knockback_decay: float = 3.0
-@export var push_force: float = 2.5
-@export var body_push_force: float = 12.0
+const GRAVITY : float = 9.8
+const ACCELERATION : float = 15.0
+const ROTATION_SPEED : float = 12.0
+const PUNCH_UPWARD_FORCE : float = 4.0
+const PUNCH_DELAY : float = 0.2
+const KNOCKBACK_DECAY : float = 3.0
+const PUSH_FORCE : float = 25.0
+const BODY_PUSH_FORCE : float = 12.0
 
-# OBJECT INTERACTION
-@export var throw_force: float = 18.0
-@export var throw_upward_force: float = 3.0
-@export var maximum_pickup_mass: float = 20.0
+@export_group("movement")
+@export var walk_speed : float = 4.0
+@export var jump_force : float = 6.5
+@export var mouse_sensitivity : float = 0.003
 
-var held_object: RigidBody3D = null
-var saved_collision_layer: int = 0
-var saved_collision_mask: int = 0
+@export_group("combat")
+@export var punch_force : float = 12.0
 
-
-# CAMERA
-@export var mouse_sensitivity: float = 0.003
-@export var model_rotation_offset: float = 0.0
-@export var camera_distance: float = 4.5
-
-# ANIMATIONS
-const WALKING_FILE = preload(
-	"res://assets/animations/Walking.fbx"
-)
-
-const ATTACK_FILE = preload(
-	"res://assets/animations/Body Jab Cross.fbx"
-)
-
-# NODES
-@onready var visual: Node3D = $Visual
-@onready var attack_hitbox: Area3D = $Visual/AttackHitbox
-@onready var pickup_area: Area3D = $Visual/PickupArea
-@onready var hold_point: Marker3D = $Visual/HoldPoint
-@onready var camera_pivot: Node3D = $CameraPivot
-@onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
-@onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
-
-# VARIABLES
-var animation_player: AnimationPlayer
-
-var idle_animation: StringName = &""
-var walk_animation: StringName = &""
-var attack_animation: StringName = &""
-
-var is_attacking: bool = false
-
-var jump_requested: bool = false
-var pickup_requested: bool = false
-var throw_requested: bool = false
-
-
-# =========================
-# READY
-# =========================
+@onready var visual : Node3D = $Visual
+@onready var animation_player : AnimationPlayer = visual.find_child("AnimationPlayer", true, false)
+@onready var attack_hitbox : Area3D = $Visual/AttackHitbox
+@onready var camera_pivot : Node3D = $CameraPivot
+@onready var spring_arm : SpringArm3D = $CameraPivot/SpringArm3D
+@onready var carry : Node3D = $Carry
 
 func _ready() -> void:
+	super()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	#super._ready()
-
-	camera_pivot.position = Vector3(0, 1.5, 0)
-	spring_arm.spring_length = camera_distance
-	spring_arm.rotation.x = deg_to_rad(-12.0)
 	spring_arm.add_excluded_object(get_rid())
 
-	camera.position = Vector3.ZERO
-	camera.rotation = Vector3.ZERO
-	camera.current = true
-
-	collision_layer = 1
-	collision_mask = 3
-
-	floor_snap_length = 0.2
-
-	attack_hitbox.monitoring = true
-	attack_hitbox.collision_layer = 0
-	attack_hitbox.collision_mask = 1
-
-	pickup_area.monitoring = true
-	pickup_area.collision_layer = 0
-	pickup_area.collision_mask = 1
-
-	setup_animations()
-
-
-# =========================
-# ANIMATION SETUP
-# =========================
-
-func setup_animations() -> void:
-
-	animation_player = visual.find_child(
-		"AnimationPlayer", true, false
-	) as AnimationPlayer
-
-	if animation_player == null:
-		push_error("AnimationPlayer not found!")
-		return
-
-	for anim_name in animation_player.get_animation_list():
-
-		if String(anim_name).get_file() != "RESET":
-
-			idle_animation = anim_name
-			break
-
-	walk_animation = add_animation_library(
-		"walking",
-		extract_library(WALKING_FILE)
-	)
-
-	attack_animation = add_animation_library(
-		"attack",
-		extract_library(ATTACK_FILE)
-	)
-
-	if idle_animation != &"":
-
-		animation_player.get_animation(
-			idle_animation
-		).loop_mode = Animation.LOOP_LINEAR
-
-	if walk_animation != &"":
-
-		animation_player.get_animation(
-			walk_animation
-		).loop_mode = Animation.LOOP_LINEAR
-
-	if attack_animation != &"":
-
-		animation_player.get_animation(
-			attack_animation
-		).loop_mode = Animation.LOOP_NONE
-
-	animation_player.animation_finished.connect(
-		_on_animation_finished
-	)
-
-	play_animation(idle_animation)
-
-
-func extract_library(
-	resource: Resource
-) -> AnimationLibrary:
-
-	if resource is AnimationLibrary:
-
-		return resource as AnimationLibrary
-
-	if resource is PackedScene:
-
-		var packed_scene := resource as PackedScene
-		var model := packed_scene.instantiate()
-
-		var source := model.find_child(
-			"AnimationPlayer", true, false
-		) as AnimationPlayer
-
-		if source != null:
-
-			for anim_name in source.get_animation_list():
-
-				if String(anim_name).get_file() != "RESET":
-
-					var library := AnimationLibrary.new()
-
-					var animation := source.get_animation(
-						anim_name
-					).duplicate(true) as Animation
-
-					library.add_animation("clip", animation)
-
-					model.free()
-
-					return library
-
-		model.free()
-
-	return null
-
-
-func add_animation_library(
-	library_name: String,
-	source: AnimationLibrary
-) -> StringName:
-
-	if source == null:
-		return &""
-
-	var library := source.duplicate(
-		true
-	) as AnimationLibrary
-
-	if animation_player.has_animation_library(library_name):
-
-		animation_player.remove_animation_library(library_name)
-
-	animation_player.add_animation_library(
-		library_name,
-		library
-	)
-
-	for anim_name in library.get_animation_list():
-
-		if anim_name != &"RESET":
-
-			return StringName(
-				library_name + "/" + String(anim_name)
-			)
-
-	return &""
-
-
-# =========================
-# INPUT
-# =========================
-
 func _unhandled_input(event: InputEvent) -> void:
-
 	if event.is_action_pressed("ui_cancel"):
-
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		return
-
-	if event is InputEventKey:
-
-		if event.pressed and not event.echo:
-
-			if event.physical_keycode == KEY_SPACE:
-
-				jump_requested = true
-
-			if not is_eliminated and event.physical_keycode == KEY_E:
-
-				pickup_requested = true
-
-	if event is InputEventMouseMotion:
-
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_camera(event.relative * mouse_sensitivity)
+	elif event.is_action_pressed("punch"):
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			attack()
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-			camera_pivot.rotate_y(
-				-event.relative.x * mouse_sensitivity
-			)
-
-			spring_arm.rotation.x -= (
-				event.relative.y * mouse_sensitivity
-			)
-
-			spring_arm.rotation.x = clampf(
-				spring_arm.rotation.x,
-				deg_to_rad(-60.0),
-				deg_to_rad(30.0)
-			)
-
-	if event is InputEventMouseButton:
-
-		if not event.pressed:
-			return
-
-		if event.button_index == MOUSE_BUTTON_LEFT:
-
-			if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-
-				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-			else:
-
-				attack()
-
-		if not is_eliminated and event.button_index == MOUSE_BUTTON_RIGHT:
-
-			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-
-				throw_requested = true
-
-
-# =========================
-# PHYSICS
-# =========================
+func rotate_camera(amount: Vector2) -> void:
+	camera_pivot.rotate_y(-amount.x)
+	spring_arm.rotation.x = clampf(spring_arm.rotation.x - amount.y, deg_to_rad(-60), deg_to_rad(30))
 
 func _physics_process(delta: float) -> void:
-
-
-	# WASD
-	var input_direction :Vector2 = Vector2.ZERO
-	input_direction = Input.get_vector("left","right","up","down")
-	input_direction = input_direction.normalized()
-
-	var direction := (
-		camera_pivot.global_transform.basis *
-		Vector3(
-			input_direction.x,
-			0.0,
-			input_direction.y
-		)
-	)
-
+	var input := Input.get_vector("left","right","up","down")
+	var direction : Vector3 = camera_pivot.global_basis * Vector3(input.x, 0.0, input.y)
 	direction.y = 0.0
 	direction = direction.normalized()
+	var jump := Input.is_action_just_pressed("jump")
 
 	if is_eliminated:
-		move_eliminated(delta, direction, jump_requested, gravity)
-		jump_requested = false
+		move_eliminated(delta, direction, jump, GRAVITY)
 		return
 
 	if not is_on_floor():
-		velocity.y -= gravity * delta
+		velocity.y -= GRAVITY * delta
 	elif velocity.y < 0.0:
 		velocity.y = 0.0
-
-	if jump_requested and is_on_floor():
+	if jump and is_on_floor():
 		velocity.y = jump_force
-	jump_requested = false
 
-	# Movement
-	if is_attacking:
-
-		movement_velocity = Vector3.ZERO
-
-	elif direction.length_squared() > 0.0:
-
-		movement_velocity = movement_velocity.move_toward(
-			direction * walk_speed,
-			acceleration * delta
-		)
-
-		var target_rotation := atan2(
-			direction.x,
-			direction.z
-		) + deg_to_rad(model_rotation_offset)
-
-		visual.rotation.y = lerp_angle(
-			visual.rotation.y,
-			target_rotation,
-			minf(rotation_speed * delta, 1.0)
-		)
-
-		play_animation(walk_animation)
-
-	else:
-
-		movement_velocity = movement_velocity.move_toward(
-			Vector3.ZERO,
-			acceleration * delta
-		)
-
-		play_animation(idle_animation)
-
-	# Combine movement and knockback
-	velocity.x = (
-		movement_velocity.x
-		+ knockback_velocity.x
-	)
-
-	velocity.z = (
-		movement_velocity.z
-		+ knockback_velocity.z
-	)
-
+	walk(direction, delta)
+	velocity.x = movement_velocity.x + knockback_velocity.x
+	velocity.z = movement_velocity.z + knockback_velocity.z
 	move_and_slide()
+
 	check_elimination()
-	if is_eliminated:
+	if not is_eliminated:
+		knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
+		push_objects(delta)
+
+func walk(direction: Vector3, delta: float) -> void:
+	if is_attacking():
+		movement_velocity = Vector3.ZERO
 		return
+	movement_velocity = movement_velocity.move_toward(direction * walk_speed, ACCELERATION * delta)
+	if direction == Vector3.ZERO:
+		animation_player.play(IDLE_ANIMATION, 0.15)
+		return
+	var target_rotation := atan2(direction.x, direction.z)
+	visual.rotation.y = lerp_angle(visual.rotation.y, target_rotation, minf(ROTATION_SPEED * delta, 1.0))
+	animation_player.play(WALK_ANIMATION, 0.15)
 
-	knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, knockback_decay * delta)
-	push_physics_objects(delta)
-
-	# Object interaction
-	if pickup_requested:
-
-		pickup_object()
-		pickup_requested = false
-
-	update_held_object()
-
-	if throw_requested:
-
-		throw_object()
-		throw_requested = false
-
-
-# =========================
-# PUSH OBJECTS AND BODIES
-# =========================
-
-func push_physics_objects(delta: float) -> void:
-
+func push_objects(delta: float) -> void:
 	if movement_velocity.length_squared() < 0.01:
 		return
-
-	for i in range(get_slide_collision_count()):
-
+	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		var body := collision.get_collider()
-
 		var direction := -collision.get_normal()
-
 		direction.y = 0.0
 		direction = direction.normalized()
-
-		if body is RigidBody3D:
-
-			if body.freeze:
-				continue
-
-			body.apply_central_impulse(
-				direction * push_force * delta * 10.0
-			)
-
+		if body is RigidBody3D and not body.freeze:
+			body.apply_central_impulse(direction * PUSH_FORCE * delta)
 		elif body is CharacterBody3D:
+			push_dead_body(body, direction, BODY_PUSH_FORCE * delta)
 
-			push_dead_body(body, direction, body_push_force * delta)
-
-
-# =========================
-# ATTACK
-# =========================
+func is_attacking() -> bool:
+	return animation_player.current_animation == ATTACK_ANIMATION
 
 func attack() -> void:
-
-	if is_eliminated:
+	if is_eliminated or is_attacking() or carry.is_holding():
 		return
-
-	if is_attacking:
-		return
-
-	if is_instance_valid(held_object):
-		return
-
-	if animation_player == null:
-		return
-
-	if attack_animation == &"":
-		return
-
-	is_attacking = true
-
-	movement_velocity = Vector3.ZERO
-
-	play_animation(attack_animation)
-
-	await get_tree().create_timer(
-		punch_delay,
-		true,
-		true
-	).timeout
-
-	if is_attacking and not is_eliminated:
-
+	animation_player.play(ATTACK_ANIMATION, 0.15)
+	await get_tree().create_timer(PUNCH_DELAY, true, true).timeout
+	if is_attacking() and not is_eliminated:
 		punch_hit()
 
-
 func punch_hit() -> void:
-
-	if is_eliminated:
-		return
-
 	for body in attack_hitbox.get_overlapping_bodies():
-
 		if body == self:
 			continue
-
-		if not body is Node3D:
-			continue
-
-		var direction: Vector3 = (
-			body.global_position - global_position
-		)
-
+		var direction : Vector3 = body.global_position - global_position
 		direction.y = 0.0
-
-		if direction.length_squared() < 0.001:
-
-			direction = visual.global_transform.basis.z
-
-		direction = direction.normalized()
-
-		var impulse := (
-			direction * punch_force
-			+ Vector3.UP * punch_upward_force
-		)
-
+		var impulse := direction.normalized() * punch_force + Vector3.UP * PUNCH_UPWARD_FORCE
 		if body is RigidBody3D:
-
-			if body.freeze:
-				continue
-
-			body.sleeping = false
-
 			body.apply_central_impulse(impulse)
-
-			body.apply_torque_impulse(
-				Vector3(
-					randf_range(-3.0, 3.0),
-					randf_range(-3.0, 3.0),
-					randf_range(-3.0, 3.0)
-				)
-			)
-
+			body.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 3.0)
 		elif body.has_method("receive_knockback"):
-
 			body.receive_knockback(impulse)
 
-
-# =========================
-# PICK UP OBJECT
-# =========================
-
-func pickup_object() -> void:
-
-	if is_eliminated or is_attacking:
-		return
-
-	if not is_instance_valid(hold_point):
-		return
-
-	if is_instance_valid(held_object):
-
-		drop_object()
-		return
-
-	var nearest_object: RigidBody3D = null
-	var nearest_distance: float = INF
-
-	for body in pickup_area.get_overlapping_bodies():
-
-		if not body is RigidBody3D:
-			continue
-
-		if body.mass > maximum_pickup_mass:
-			continue
-
-		if body.freeze:
-			continue
-
-		var distance: float = global_position.distance_to(
-			body.global_position
-		)
-
-		if distance < nearest_distance:
-
-			nearest_distance = distance
-			nearest_object = body
-
-	if nearest_object == null:
-		return
-
-	held_object = nearest_object
-
-	saved_collision_layer = held_object.collision_layer
-	saved_collision_mask = held_object.collision_mask
-
-	held_object.linear_velocity = Vector3.ZERO
-	held_object.angular_velocity = Vector3.ZERO
-	held_object.freeze = true
-
-	held_object.collision_layer = 0
-	held_object.collision_mask = 0
-
-	held_object.global_position = hold_point.global_position
-
-
-func update_held_object() -> void:
-
-	if not is_instance_valid(held_object):
-
-		held_object = null
-		return
-
-	if not is_instance_valid(hold_point):
-
-		drop_object()
-		return
-
-	held_object.global_position = hold_point.global_position
-	held_object.global_rotation = hold_point.global_rotation
-
-
-func drop_object() -> void:
-
-	if not is_instance_valid(held_object):
-
-		held_object = null
-		return
-
-	var body := held_object
-
-	held_object = null
-
-	body.collision_layer = saved_collision_layer
-	body.collision_mask = saved_collision_mask
-
-	body.freeze = false
-	body.sleeping = false
-
-	body.linear_velocity = velocity
-	body.angular_velocity = Vector3.ZERO
-
-
-func throw_object() -> void:
-
-	if is_eliminated:
-		return
-
-	if not is_instance_valid(held_object):
-		return
-
-	if not is_instance_valid(hold_point):
-		return
-
-	var body := held_object
-
-	var direction := (
-		hold_point.global_position - global_position
-	)
-
-	direction.y = 0.0
-	direction = direction.normalized()
-
-	drop_object()
-
-	var impulse := (
-		direction * throw_force
-		+ Vector3.UP * throw_upward_force
-	)
-
-	body.apply_central_impulse(impulse)
-
-	body.apply_torque_impulse(
-		Vector3(
-			randf_range(-5.0, 5.0),
-			randf_range(-5.0, 5.0),
-			randf_range(-5.0, 5.0)
-		)
-	)
-
-
-# =========================
-# DEAD BODY MODE
-# =========================
-
 func eliminate() -> void:
-	if is_eliminated:
-		return
-	drop_object()
-	is_attacking = false
-	pickup_requested = false
-	throw_requested = false
-	attack_hitbox.set_deferred("monitoring", false)
-	pickup_area.set_deferred("monitoring", false)
-	player_collision.rotation.y = visual.rotation.y
-	super.eliminate()
-
-
-# =========================
-# ANIMATIONS
-# =========================
-
-func play_animation(
-	animation_name: StringName
-) -> void:
-
-	if is_eliminated:
-		return
-
-	if animation_player == null:
-		return
-
-	if animation_name == &"":
-		return
-
-	if not animation_player.has_animation(animation_name):
-		return
-
-	if (
-		animation_player.current_animation != animation_name
-		or not animation_player.is_playing()
-	):
-
-		animation_player.play(
-			animation_name,
-			0.15
-		)
-
-
-func _on_animation_finished(
-	animation_name: StringName
-) -> void:
-
-	if animation_name == attack_animation:
-
-		is_attacking = false
-
-		if not is_eliminated:
-			play_animation(idle_animation)
+	if not is_eliminated:
+		player_collision.rotation.y = visual.rotation.y
+	super()

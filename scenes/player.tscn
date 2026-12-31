@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://b4o6tsqhegv5x" path="res://scripts/player.gd" id="1_g2els"]
 [ext_resource type="Script" uid="uid://bjwpopjynygfg" path="res://scripts/ghost_wobble.gd" id="3_dqkch"]
 [ext_resource type="PackedScene" uid="uid://px1ciusdqh4m" path="res://assets/animations/Idle.fbx" id="3_qhqgy"]
+[ext_resource type="Script" uid="uid://yismuc22of41" path="res://scenes/carry.gd" id="4_dqkch"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_o5qli"]
 radius = 0.35
@@ -58,5 +59,8 @@ spring_length = 4.0
 current = true
 
 [node name="PhysicsDebug" type="Node" parent="." unique_id=381075410]
+
+[node name="Carry" type="Node3D" parent="." unique_id=279415037]
+script = ExtResource("4_dqkch")
 
 [editable path="Visual/Idle"]
