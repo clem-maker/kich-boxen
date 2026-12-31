@@ -1,7 +1,5 @@
 
-extends CharacterBody3D
-
-signal eliminated
+extends "res://scripts/arena_body.gd"
 
 # MOVEMENT
 @export var walk_speed: float = 4.0
@@ -27,27 +25,13 @@ var held_object: RigidBody3D = null
 var saved_collision_layer: int = 0
 var saved_collision_mask: int = 0
 
-# DEAD BODY MODE
-@export var elimination_height: float = -5.0
-@export var ghost_jump_force: float = 8.0
-@export var ghost_walk_speed: float = 2.5
-
-@export var ghost_bounce_height: float = -8.0
-@export var ghost_bounce_force: float = 14.0
-
-@export var dead_knockback_multiplier: float = 1.5
-@export var dead_body_radius: float = 0.3
-@export var dead_body_length: float = 1.5
-@export var dead_ground_friction: float = 8.0
-
-var is_eliminated: bool = false
 
 # CAMERA
 @export var mouse_sensitivity: float = 0.003
 @export var model_rotation_offset: float = 0.0
 @export var camera_distance: float = 4.5
 
-# ANIMATION FILES
+# ANIMATIONS
 const WALKING_FILE = preload(
 	"res://assets/animations/Walking.fbx"
 )
@@ -58,34 +42,12 @@ const ATTACK_FILE = preload(
 
 # NODES
 @onready var visual: Node3D = $Visual
-
-@onready var player_collision: CollisionShape3D = (
-	$CollisionShape3D
-)
-
-@onready var attack_hitbox: Area3D = (
-	$Visual/AttackHitbox
-)
-
-@onready var pickup_area: Area3D = (
-	$Visual/PickupArea
-)
-
-@onready var hold_point: Marker3D = (
-	$Visual/HoldPoint
-)
-
-@onready var camera_pivot: Node3D = (
-	$CameraPivot
-)
-
-@onready var spring_arm: SpringArm3D = (
-	$CameraPivot/SpringArm3D
-)
-
-@onready var camera: Camera3D = (
-	$CameraPivot/SpringArm3D/Camera3D
-)
+@onready var attack_hitbox: Area3D = $Visual/AttackHitbox
+@onready var pickup_area: Area3D = $Visual/PickupArea
+@onready var hold_point: Marker3D = $Visual/HoldPoint
+@onready var camera_pivot: Node3D = $CameraPivot
+@onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
+@onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 
 # VARIABLES
 var animation_player: AnimationPlayer
@@ -95,9 +57,6 @@ var walk_animation: StringName = &""
 var attack_animation: StringName = &""
 
 var is_attacking: bool = false
-
-var movement_velocity: Vector3 = Vector3.ZERO
-var knockback_velocity: Vector3 = Vector3.ZERO
 
 var jump_requested: bool = false
 var pickup_requested: bool = false
@@ -112,14 +71,13 @@ func _ready() -> void:
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-	add_to_group("players")
+	super._ready()
 
 	camera_pivot.top_level = false
 	spring_arm.top_level = false
 	camera.top_level = false
 
 	camera_pivot.position = Vector3(0, 1.5, 0)
-
 	spring_arm.spring_length = camera_distance
 	spring_arm.rotation.x = deg_to_rad(-12.0)
 	spring_arm.add_excluded_object(get_rid())
@@ -131,7 +89,7 @@ func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 3
 
-	floor_snap_length = 0.3
+	floor_snap_length = 0.2
 
 	attack_hitbox.monitoring = true
 	attack_hitbox.collision_layer = 0
@@ -155,7 +113,6 @@ func setup_animations() -> void:
 	) as AnimationPlayer
 
 	if animation_player == null:
-
 		push_error("AnimationPlayer not found!")
 		return
 
@@ -230,10 +187,7 @@ func extract_library(
 						anim_name
 					).duplicate(true) as Animation
 
-					library.add_animation(
-						"clip",
-						animation
-					)
+					library.add_animation("clip", animation)
 
 					model.free()
 
@@ -256,13 +210,9 @@ func add_animation_library(
 		true
 	) as AnimationLibrary
 
-	if animation_player.has_animation_library(
-		library_name
-	):
+	if animation_player.has_animation_library(library_name):
 
-		animation_player.remove_animation_library(
-			library_name
-		)
+		animation_player.remove_animation_library(library_name)
 
 	animation_player.add_animation_library(
 		library_name,
@@ -299,7 +249,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 				jump_requested = true
 
-			if event.physical_keycode == KEY_E:
+			if not is_eliminated and event.physical_keycode == KEY_E:
 
 				pickup_requested = true
 
@@ -336,7 +286,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 				attack()
 
-		if event.button_index == MOUSE_BUTTON_RIGHT:
+		if not is_eliminated and event.button_index == MOUSE_BUTTON_RIGHT:
 
 			if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 
@@ -349,30 +299,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 
-	# Gravity
-	if not is_on_floor():
-
-		velocity.y -= gravity * delta
-
-	elif velocity.y < 0.0:
-
-		velocity.y = 0.0
-
-	# Jumping
-	if jump_requested:
-
-		if is_eliminated:
-
-			velocity.y = maxf(
-				velocity.y,
-				ghost_jump_force
-			)
-
-		elif is_on_floor():
-
-			velocity.y = jump_force
-
-		jump_requested = false
 
 	# WASD
 	var input_direction := Vector2.ZERO
@@ -403,11 +329,19 @@ func _physics_process(delta: float) -> void:
 	direction.y = 0.0
 	direction = direction.normalized()
 
-	var current_speed: float = walk_speed
-
 	if is_eliminated:
+		move_eliminated(delta, direction, jump_requested, gravity)
+		jump_requested = false
+		return
 
-		current_speed = ghost_walk_speed
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	elif velocity.y < 0.0:
+		velocity.y = 0.0
+
+	if jump_requested and is_on_floor():
+		velocity.y = jump_force
+	jump_requested = false
 
 	# Movement
 	if is_attacking:
@@ -417,7 +351,7 @@ func _physics_process(delta: float) -> void:
 	elif direction.length_squared() > 0.0:
 
 		movement_velocity = movement_velocity.move_toward(
-			direction * current_speed,
+			direction * walk_speed,
 			acceleration * delta
 		)
 
@@ -432,9 +366,7 @@ func _physics_process(delta: float) -> void:
 			minf(rotation_speed * delta, 1.0)
 		)
 
-		if not is_eliminated:
-
-			play_animation(walk_animation)
+		play_animation(walk_animation)
 
 	else:
 
@@ -443,20 +375,9 @@ func _physics_process(delta: float) -> void:
 			acceleration * delta
 		)
 
-		if not is_eliminated:
+		play_animation(idle_animation)
 
-			play_animation(idle_animation)
-
-	# Dead body collision
-	if is_eliminated:
-
-		player_collision.rotation = Vector3(
-			PI / 2.0,
-			visual.rotation.y,
-			0.0
-		)
-
-	# Movement and knockback
+	# Combine movement and knockback
 	velocity.x = (
 		movement_velocity.x
 		+ knockback_velocity.x
@@ -468,51 +389,12 @@ func _physics_process(delta: float) -> void:
 	)
 
 	move_and_slide()
+	check_elimination()
+	if is_eliminated:
+		return
 
-	# Stable landing
-	if is_eliminated and is_on_floor():
-
-		if velocity.y < 0.0:
-
-			velocity.y = 0.0
-
-		knockback_velocity = knockback_velocity.move_toward(
-			Vector3.ZERO,
-			dead_ground_friction * delta
-		)
-
-	else:
-
-		knockback_velocity = knockback_velocity.move_toward(
-			Vector3.ZERO,
-			knockback_decay * delta
-		)
-
-	# Push objects
-	if not is_eliminated:
-
-		push_physics_objects(delta)
-
-	# Elimination
-	if global_position.y < elimination_height:
-
-		if not is_eliminated:
-
-			eliminate()
-
-	# =========================
-	# AUTOMATIC VOID BOUNCE
-	# =========================
-
-	if is_eliminated and not is_on_floor():
-
-		if global_position.y < ghost_bounce_height:
-
-			global_position.y = ghost_bounce_height
-
-			if velocity.y < 0.0:
-
-				velocity.y = ghost_bounce_force
+	knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, knockback_decay * delta)
+	push_physics_objects(delta)
 
 	# Object interaction
 	if pickup_requested:
@@ -558,13 +440,7 @@ func push_physics_objects(delta: float) -> void:
 
 		elif body is CharacterBody3D:
 
-			if body.has_method("receive_knockback"):
-
-				if body.get("is_eliminated") == true:
-
-					body.receive_knockback(
-						direction * body_push_force * delta
-					)
+			push_dead_body(body, direction, body_push_force * delta)
 
 
 # =========================
@@ -595,17 +471,15 @@ func attack() -> void:
 	play_animation(attack_animation)
 
 	await get_tree().create_timer(
-		punch_delay
+		punch_delay,
+		true,
+		true
 	).timeout
 
 	if is_attacking and not is_eliminated:
 
 		punch_hit()
 
-
-# =========================
-# HIT DETECTION
-# =========================
 
 func punch_hit() -> void:
 
@@ -660,36 +534,6 @@ func punch_hit() -> void:
 
 
 # =========================
-# KNOCKBACK
-# =========================
-
-func receive_knockback(impulse: Vector3) -> void:
-
-	var multiplier: float = 1.0
-
-	if is_eliminated:
-
-		multiplier = dead_knockback_multiplier
-
-	knockback_velocity += Vector3(
-		impulse.x,
-		0.0,
-		impulse.z
-	) * multiplier
-
-	knockback_velocity = knockback_velocity.limit_length(
-		30.0
-	)
-
-	if impulse.y > 0.0:
-
-		velocity.y = maxf(
-			velocity.y,
-			minf(impulse.y * multiplier, 15.0)
-		)
-
-
-# =========================
 # PICK UP OBJECT
 # =========================
 
@@ -739,7 +583,6 @@ func pickup_object() -> void:
 
 	held_object.linear_velocity = Vector3.ZERO
 	held_object.angular_velocity = Vector3.ZERO
-
 	held_object.freeze = true
 
 	held_object.collision_layer = 0
@@ -747,10 +590,6 @@ func pickup_object() -> void:
 
 	held_object.global_position = hold_point.global_position
 
-
-# =========================
-# CARRY OBJECT
-# =========================
 
 func update_held_object() -> void:
 
@@ -767,10 +606,6 @@ func update_held_object() -> void:
 	held_object.global_position = hold_point.global_position
 	held_object.global_rotation = hold_point.global_rotation
 
-
-# =========================
-# DROP OBJECT
-# =========================
 
 func drop_object() -> void:
 
@@ -792,10 +627,6 @@ func drop_object() -> void:
 	body.linear_velocity = velocity
 	body.angular_velocity = Vector3.ZERO
 
-
-# =========================
-# THROW OBJECT
-# =========================
 
 func throw_object() -> void:
 
@@ -840,79 +671,16 @@ func throw_object() -> void:
 # =========================
 
 func eliminate() -> void:
-
 	if is_eliminated:
 		return
-
 	drop_object()
-
-	is_eliminated = true
 	is_attacking = false
-
-	knockback_velocity = Vector3.ZERO
-
-	# Keep physical collisions
-	collision_layer = 1
-	collision_mask = 3
-
-	floor_snap_length = 0.3
-
-	# Disable attacks
-	attack_hitbox.set_deferred(
-		"monitoring",
-		false
-	)
-
-	# Disable pickup
-	pickup_area.set_deferred(
-		"monitoring",
-		false
-	)
-
-	# Horizontal body collision
-	var dead_shape := CapsuleShape3D.new()
-
-	dead_shape.radius = dead_body_radius
-
-	dead_shape.height = maxf(
-		dead_body_length,
-		dead_body_radius * 2.0
-	)
-
-	player_collision.set_deferred(
-		"shape",
-		dead_shape
-	)
-
-	player_collision.set_deferred(
-		"rotation",
-		Vector3(
-			PI / 2.0,
-			visual.rotation.y,
-			0.0
-		)
-	)
-
-	player_collision.set_deferred(
-		"position",
-		Vector3(
-			0.0,
-			dead_body_radius + 0.02,
-			0.0
-		)
-	)
-
-	# Stop normal animations
-	if animation_player != null:
-
-		animation_player.pause()
-
-	# Keep original colors
-	# Activate floppy body
-
-	eliminated.emit()
-
-	print("DEAD BODY MODE ACTIVE")
+	pickup_requested = false
+	throw_requested = false
+	attack_hitbox.set_deferred("monitoring", false)
+	pickup_area.set_deferred("monitoring", false)
+	player_collision.rotation.y = visual.rotation.y
+	super.eliminate()
 
 
 # =========================
@@ -932,9 +700,7 @@ func play_animation(
 	if animation_name == &"":
 		return
 
-	if not animation_player.has_animation(
-		animation_name
-	):
+	if not animation_player.has_animation(animation_name):
 		return
 
 	if (
@@ -957,5 +723,4 @@ func _on_animation_finished(
 		is_attacking = false
 
 		if not is_eliminated:
-
 			play_animation(idle_animation)

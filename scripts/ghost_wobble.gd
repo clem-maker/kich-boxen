@@ -9,7 +9,6 @@ extends Skeleton3D
 
 # GROUND SETTINGS
 @export var ground_flop_angle: float = 90.0
-@export var ground_body_height: float = 0.3
 @export var ground_wobble_strength: float = 0.25
 @export var ground_transition_speed: float = 7.0
 
@@ -25,7 +24,7 @@ var bone_rotations: Dictionary = {}
 var bone_offsets: Dictionary = {}
 
 var original_rotation: Vector3
-var original_position: Vector3
+var hips: int
 
 var previous_velocity: Vector3 = Vector3.ZERO
 var body_sway: Vector3 = Vector3.ZERO
@@ -41,7 +40,7 @@ var landing_side: float = 1.0
 func _ready() -> void:
 
 	original_rotation = rotation
-	original_position = position
+	hips = find_bone("mixamorig_Hips")
 
 	animation_player = player.find_child(
 		"AnimationPlayer", true, false
@@ -144,8 +143,6 @@ func _process(delta: float) -> void:
 		original_rotation + body_sway
 	)
 
-	var target_position := original_position
-
 	# =========================
 	# LYING ON THE ARENA
 	# =========================
@@ -167,8 +164,6 @@ func _process(delta: float) -> void:
 			original_rotation.z
 			+ sin(elapsed_time * 2.0) * 0.12
 		)
-
-		target_position.y += ground_body_height
 
 	# Smooth body rotation
 	var blend := clampf(
@@ -195,10 +190,8 @@ func _process(delta: float) -> void:
 		blend
 	)
 
-	position = position.lerp(
-		target_position,
-		blend
-	)
+	# Anchor the pose at the capsule center in world space, including model scale.
+	global_position = player.player_collision.global_position - global_basis * get_bone_global_pose(hips).origin
 
 	# =========================
 	# LOOSE LIMBS

@@ -11,7 +11,7 @@ top_radius = 10.0
 bottom_radius = 10.0
 height = 0.5
 
-[node name="Arena" type="StaticBody3D" unique_id=1315589238]
+[node name="Arena" type="StaticBody3D" unique_id=1315589238 groups=["arena"]]
 script = ExtResource("1_au3k8")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1368607450]
