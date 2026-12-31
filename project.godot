@@ -13,7 +13,11 @@ config_version=5
 config/name="Kich-boxen"
 run/main_scene="uid://dnnldfg5hvsli"
 config/features=PackedStringArray("4.8", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://assets/icon.svg"
+
+[autoload]
+
+Global="*uid://dksj7ycwk7n"
 
 [display]
 
