@@ -4,10 +4,16 @@
 [ext_resource type="Script" uid="uid://bjwpopjynygfg" path="res://scripts/ghost_wobble.gd" id="3_dqkch"]
 [ext_resource type="PackedScene" uid="uid://px1ciusdqh4m" path="res://assets/animations/Idle.fbx" id="3_qhqgy"]
 [ext_resource type="Script" uid="uid://yismuc22of41" path="res://scenes/carry.gd" id="4_dqkch"]
+[ext_resource type="Shader" uid="uid://c5hg17wuofgxj" path="res://scenes/player.gdshader" id="4_qlg0r"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_o5qli"]
 radius = 0.35
 height = 1.8
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tbgi4"]
+render_priority = 0
+shader = ExtResource("4_qlg0r")
+shader_parameter/transparancy = 0.0
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g2els"]
 size = Vector3(1.4, 1.2, 0.7529297)
@@ -31,7 +37,39 @@ shape = SubResource("CapsuleShape3D_o5qli")
 transform = Transform3D(10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0)
 
 [node name="Skeleton3D" parent="Visual/Idle" index="0" unique_id=2103243088]
+bones/0/position = Vector3(-0.0020728074, 0.047976952, 0.0007154435)
+bones/0/rotation = Quaternion(0.041507993, -0.429563, -0.027916133, 0.90165037)
+bones/1/rotation = Quaternion(0.118276335, 0.0058255424, 0.023486607, 0.9926859)
+bones/2/rotation = Quaternion(0.099571705, 0.01158454, 0.025937118, 0.99462485)
+bones/3/rotation = Quaternion(0.099500634, 0.012592219, 0.025736958, 0.9946249)
+bones/4/rotation = Quaternion(-0.088664964, 0.052236836, 0.0017732063, 0.9946893)
+bones/5/rotation = Quaternion(-0.015212502, 0.2904072, -0.20684871, 0.93415517)
+bones/7/rotation = Quaternion(-0.5063274, -0.45775816, 0.6515308, -0.3310554)
+bones/8/rotation = Quaternion(0.16091262, 0.10916996, 0.37299937, 0.90722686)
+bones/9/rotation = Quaternion(-0.63811034, 0.56329733, -0.10553002, 0.5141739)
+bones/10/rotation = Quaternion(0.0777338, 0.9741887, -0.20226449, -0.06327043)
+bones/11/rotation = Quaternion(0.032343928, 0.5747638, 0.76755744, -0.2818798)
+bones/12/rotation = Quaternion(-0.75019854, 0.16638371, -0.166729, 0.617835)
+bones/13/rotation = Quaternion(-0.32649145, 0.17698786, -0.09700355, 0.9234009)
+bones/15/rotation = Quaternion(0.5843787, -0.41868532, 0.4536936, 0.5266558)
+bones/16/rotation = Quaternion(0.22617298, -0.021623889, -0.3521419, 0.9079507)
+bones/17/rotation = Quaternion(-0.3039982, 0.010037336, -0.70531833, 0.64032066)
+bones/18/rotation = Quaternion(-0.18843655, -0.9695272, 0.03774652, 0.15193397)
+bones/19/rotation = Quaternion(0.030455746, -0.65762043, 0.75236166, -0.02365693)
+bones/20/rotation = Quaternion(0.7536403, 0.007517871, -0.06410352, 0.65411067)
+bones/21/rotation = Quaternion(0.42794707, -0.0064914324, -0.0018770383, 0.90377855)
+bones/23/rotation = Quaternion(0.1515294, 0.39528522, 0.78771317, -0.44754475)
+bones/24/rotation = Quaternion(-0.46383554, 0.12836017, -0.06131924, 0.87442565)
+bones/25/rotation = Quaternion(0.15138833, 0.12376669, -0.0541005, 0.97920203)
+bones/26/rotation = Quaternion(0.18442659, -0.68441904, 0.18547302, 0.68055654)
+bones/28/rotation = Quaternion(-0.13590036, 0.17512532, 0.908844, 0.35336235)
+bones/29/rotation = Quaternion(-0.42336747, -0.15089881, 0.0141989095, 0.8931897)
+bones/30/rotation = Quaternion(0.2494059, 0.06003303, 0.11018781, 0.96023506)
+bones/31/rotation = Quaternion(0.2426399, 0.5029384, -0.14955525, 0.81597304)
 script = ExtResource("3_dqkch")
+
+[node name="Quadsphere_001" parent="Visual/Idle/Skeleton3D" index="0" unique_id=1817139281]
+material_override = SubResource("ShaderMaterial_tbgi4")
 
 [node name="AttackHitbox" type="Area3D" parent="Visual" unique_id=1146523856]
 

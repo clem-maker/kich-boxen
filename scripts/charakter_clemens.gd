@@ -13,6 +13,8 @@ var direction : Vector3
 
 func _physics_process(delta: float) -> void:
 	direction = player_adrian.position - position
+	if not is_on_floor():
+		direction.y = get_gravity().y
 	velocity = direction.normalized() * SPEED * delta
 	move_and_slide()
 	check_elimination()
