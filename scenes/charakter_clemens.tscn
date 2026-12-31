@@ -17,6 +17,8 @@ radius = 0.15
 height = 1.6
 
 [node name="Charakter_clemens" type="CharacterBody3D" unique_id=1414974444]
+collision_layer = 2
+collision_mask = 3
 script = ExtResource("1_bd811")
 
 [node name="Charakter1Hair" type="MeshInstance3D" parent="." unique_id=1669442623]
@@ -30,3 +32,4 @@ shape = SubResource("CapsuleShape3D_oh4g8")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=2121504563]
 transform = Transform3D(-1, 0, 8.742278e-08, 0, 1, 0, -8.742278e-08, 0, -1, -1, 1.6023314, -2)
+current = true

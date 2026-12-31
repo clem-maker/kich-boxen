@@ -15,6 +15,8 @@ size = Vector3(1.4, 1.2, 0.7529297)
 radius = 1.5
 
 [node name="player" type="CharacterBody3D" unique_id=2088715150]
+collision_layer = 2
+collision_mask = 3
 script = ExtResource("1_g2els")
 ghost_jump_force = 20.0
 
@@ -27,7 +29,7 @@ shape = SubResource("CapsuleShape3D_o5qli")
 [node name="Idle" parent="Visual" unique_id=112918772 instance=ExtResource("3_qhqgy")]
 transform = Transform3D(10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0)
 
-[node name="Skeleton3D" parent="Visual/Idle" index="0" unique_id=1456662853]
+[node name="Skeleton3D" parent="Visual/Idle" index="0" unique_id=2103243088]
 script = ExtResource("3_dqkch")
 
 [node name="AttackHitbox" type="Area3D" parent="Visual" unique_id=1146523856]
