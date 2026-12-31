@@ -29,6 +29,7 @@ shadow_enabled = true
 
 [node name="Charakter_clemens" parent="." unique_id=1414974444 node_paths=PackedStringArray("player_adrian") instance=ExtResource("2_0wfyh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+SPEED = 120.0
 player_adrian = NodePath("../player_adrian")
 
 [node name="player_adrian" parent="." unique_id=2088715150 instance=ExtResource("3_sugp2")]
