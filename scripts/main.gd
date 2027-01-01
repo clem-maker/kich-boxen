@@ -3,6 +3,7 @@ extends "res://scripts/victory.gd"
 const ITEMS := {
 	"Sword": preload("res://scenes/sword.tscn"),
 	"Chair": preload("res://scenes/chair.tscn"),
+	"RPG": preload("res://scenes/rpg.tscn"),
 	"Gun": preload("res://scenes/gun.tscn"),
 	"FryingPan": preload("res://scenes/frying_pan.tscn"),
 	"Basketball": preload("res://scenes/basketball.tscn"),
