@@ -13,7 +13,9 @@ height = 1.8
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_tbgi4"]
 render_priority = 0
 shader = ExtResource("4_qlg0r")
-shader_parameter/transparancy = 0.0
+shader_parameter/transparancy = 1.0
+shader_parameter/wooble_speed = 12.0
+shader_parameter/wooble_size = 0.05
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g2els"]
 size = Vector3(1.4, 1.2, 0.7529297)
@@ -100,5 +102,7 @@ current = true
 
 [node name="Carry" type="Node3D" parent="." unique_id=279415037]
 script = ExtResource("4_dqkch")
+
+[connection signal="eliminated" from="." to="Carry" method="drop_object"]
 
 [editable path="Visual/Idle"]

@@ -1,4 +1,3 @@
-
 extends StaticBody3D
 
 # Arena settings
@@ -20,7 +19,6 @@ var cylinder_shape: CylinderShape3D
 
 
 func _ready() -> void:
-
 	cylinder_mesh = arena_mesh.mesh.duplicate() as CylinderMesh
 	cylinder_shape = arena_collision.shape.duplicate() as CylinderShape3D
 

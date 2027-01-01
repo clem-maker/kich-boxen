@@ -1,14 +1,11 @@
 shader_type spatial;
 uniform float transparancy : hint_range(0.0, 1.0, 0.1);
+uniform float wooble_speed = 3;
+uniform float wooble_size = .5;
 void vertex() {
-	// Called for every vertex the material is visible on.
+	VERTEX.y *= 1. +(wooble_size*sin(TIME*wooble_speed));
 }
 
 void fragment() {
-	// Called for every pixel the material is visible on.
+	ALPHA = transparancy;
 }
-
-//void light() {
-//	// Called for every pixel for every light affecting the material.
-//	// Uncomment to replace the default light processing function with this one.
-//}
