@@ -8,7 +8,11 @@ enum State { ALIVE, ELIMINATED_FALLING, ELIMINATED_BOUNCING, ELIMINATED_LANDED }
 @export var elimination_height: float = -5.0
 @export var ghost_jump_force: float = 8.0
 @export var ghost_walk_speed: float = 2.5
-@export var dead_knockback_multiplier: float = 1.5
+@export var dead_knockback_multiplier: float = 1.2
+@export_range(0, 1, 0.01) var vertical_knockback_scale := 0.4
+@export_range(0, 30) var max_horizontal_knockback := 16.0
+@export_range(0, 15) var max_vertical_knockback := 3.0
+@export_range(0.1, 30) var knockback_decay := 7.0
 @export var dead_ground_friction: float = 8.0
 @export var dead_body_radius: float = 0.3
 @export var dead_body_length: float = 1.5
@@ -100,19 +104,24 @@ func keep_winner_on_stage() -> void:
 		velocity.y = maxf(velocity.y, 0.0)
 
 
-func receive_knockback(impulse: Vector3) -> void:
+func receive_knockback(impulse: Vector3, continuous_push := false) -> void:
 	if round_over:
 		return
 	var multiplier := dead_knockback_multiplier if is_eliminated else 1.0
-	knockback_velocity += Vector3(impulse.x, 0.0, impulse.z) * multiplier
-	knockback_velocity = knockback_velocity.limit_length(18.0 if is_eliminated else 30.0)
+	var hit := Vector3(impulse.x, 0.0, impulse.z) * multiplier
+	# Hits can redirect momentum, but cannot stack beyond the stronger hit.
+	# Walking against a body still applies continuous pressure.
+	var limit := max_horizontal_knockback
+	if not continuous_push:
+		limit = minf(limit, maxf(knockback_velocity.length(), hit.length()))
+	knockback_velocity = (knockback_velocity + hit).limit_length(limit)
 	if impulse.y > 0.0:
-		velocity.y = maxf(velocity.y, minf(impulse.y * multiplier, 15.0))
+		velocity.y = maxf(velocity.y, minf(impulse.y * multiplier * vertical_knockback_scale, max_vertical_knockback))
 
 
 func push_dead_body(body: CharacterBody3D, direction: Vector3, force: float) -> void:
 	if body.get("is_eliminated") == true:
-		body.receive_knockback(direction * force)
+		body.receive_knockback(direction * force, true)
 
 
 # Only the arena is one-way. The body's origin is the bottom of the horizontal capsule.

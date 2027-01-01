@@ -2,6 +2,7 @@
 extends RigidBody3D
 
 @export var minimum_hit_speed: float = 3.0
+@export_range(0, 2, 0.01) var impact_knockback_scale := 0.5
 @export var impact_force: float = 1.5
 @export var upward_force: float = 3.0
 @export var hit_cooldown: float = 0.5
@@ -66,7 +67,7 @@ func _on_body_entered(body: Node) -> void:
 	)
 
 	var impulse := (
-		direction * strength
+		direction * strength * impact_knockback_scale
 		+ Vector3.UP * upward_force
 	)
 

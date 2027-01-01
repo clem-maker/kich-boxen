@@ -1,7 +1,16 @@
 class_name ArenaPlayer
 extends "res://scripts/arena_body.gd"
 
+const HUD := preload("res://scripts/player_hud.gd")
+const DashFX := preload("res://scripts/dash_fx.gd")
+const DASH_DURATION := 0.25
+const DASH_CHARGES := 3
+const RECHARGE_TIME := 5.0
 const CLIPS := {
+	&"dash_forward": preload("res://assets/animations/Standing Dodge Forward.fbx"),
+	&"dash_backward": preload("res://assets/animations/Standing Dodge Backward.fbx"),
+	&"dash_left": preload("res://assets/animations/Standing Dodge Left.fbx"),
+	&"dash_right": preload("res://assets/animations/Standing Dodge Right.fbx"),
 	&"walk": preload("res://assets/animations/Walking.fbx"),
 	&"punch": preload("res://assets/animations/Body Jab Cross.fbx"),
 	&"sword_idle": preload("res://assets/animations/Great Sword Idle.fbx"),
@@ -20,6 +29,12 @@ const IDLE := &"mixamo_com"
 const PUNCH := &"moves/punch"
 static var moves: AnimationLibrary
 
+var dash_charges := DASH_CHARGES
+var recharge_time := 0.0
+var dash_left := 0.0
+var dash_direction := Vector3.ZERO
+var dash_fx := DashFX.new()
+
 var current_attack: StringName
 var last_swing: StringName
 var hits := {}
@@ -28,11 +43,8 @@ var previous_sword_pose: Transform3D
 const GRAVITY : float = 9.8
 const ACCELERATION : float = 15.0
 const ROTATION_SPEED : float = 12.0
-const PUNCH_UPWARD_FORCE : float = 4.0
 const PUNCH_DELAY : float = 0.3
-const KNOCKBACK_DECAY : float = 3.0
 const PUSH_FORCE : float = 25.0
-const BODY_PUSH_FORCE : float = 12.0
 
 @export_group("movement")
 @export var walk_speed : float = 4.0
@@ -41,6 +53,9 @@ const BODY_PUSH_FORCE : float = 12.0
 
 @export_group("combat")
 @export var punch_force : float = 12.0
+@export var punch_upward_force := 4.0
+@export_range(0, 2, 0.01) var punch_knockback_scale := 0.5
+@export var body_push_force := 12.0
 
 @onready var visual : Node3D = $Visual
 @onready var animation_player : AnimationPlayer = $Visual/Idle/AnimationPlayer
@@ -61,6 +76,10 @@ func _ready() -> void:
 	animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	animation_player.animation_finished.connect(_finish_attack)
 	animation_player.play(IDLE)
+	add_child(dash_fx)
+	var overlay := CanvasLayer.new()
+	add_child(overlay)
+	overlay.add_child(HUD.new(self))
 
 
 func build_moves() -> AnimationLibrary:
@@ -117,16 +136,50 @@ func _physics_process(delta: float) -> void:
 	if jump and is_on_floor():
 		velocity.y = jump_force
 
-	walk(direction, delta)
-	velocity.x = movement_velocity.x + knockback_velocity.x
-	velocity.z = movement_velocity.z + knockback_velocity.z
+	var travel := _dash_velocity(direction, delta)
+	if travel.is_zero_approx():
+		walk(direction, delta)
+		travel = movement_velocity
+	velocity.x = travel.x + knockback_velocity.x
+	velocity.z = travel.z + knockback_velocity.z
 	move_and_slide()
 
 	check_elimination()
 	if not round_over and not is_eliminated:
-		knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
+		knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, knockback_decay * delta)
 		push_objects(delta)
 		update_attack()
+
+
+func _dash_velocity(direction: Vector3, delta: float) -> Vector3:
+	if round_over:
+		return Vector3.ZERO
+	if dash_charges < DASH_CHARGES:
+		recharge_time += delta
+		if recharge_time >= RECHARGE_TIME - 0.000001:
+			dash_charges += 1
+			recharge_time = maxf(0, recharge_time - RECHARGE_TIME) if dash_charges < DASH_CHARGES else 0.0
+
+	if Input.is_action_just_pressed("dash") and dash_left <= 0 and dash_charges > 0 and not is_attacking():
+		dash_direction = visual.global_basis.z if direction.is_zero_approx() else direction
+		dash_charges -= 1
+		dash_left = DASH_DURATION
+		var local := visual.global_basis.inverse() * dash_direction
+		# This Mixamo rig faces +Z, with the character's left along +X.
+		var clip := &"moves/dash_forward" if local.z >= 0 else &"moves/dash_backward"
+		if absf(local.x) > absf(local.z):
+			clip = &"moves/dash_left" if local.x > 0 else &"moves/dash_right"
+		animation_player.play(clip, 0.045, animation_player.get_animation(clip).length / DASH_DURATION)
+		dash_fx.burst(dash_direction, is_on_floor())
+
+	if dash_left <= 0:
+		return Vector3.ZERO
+	# Keep the boost out of movement_velocity so it cannot bleed into normal walking.
+	var fraction := minf(1, dash_left / delta)
+	dash_left = maxf(0, dash_left - delta)
+	if dash_left < 0.000001:
+		dash_left = 0
+	return dash_direction * walk_speed * 3.0 * fraction
 
 
 func walk(direction: Vector3, delta: float) -> void:
@@ -139,7 +192,7 @@ func walk(direction: Vector3, delta: float) -> void:
 		var target_rotation := atan2(direction.x, direction.z)
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_rotation, minf(ROTATION_SPEED * delta, 1.0))
 	var clip := &"moves/walk" if moving else IDLE
-	if carry.has_sword():
+	if carry.has_sword() or carry.has_gun():
 		clip = &"moves/sword_walk" if moving else &"moves/sword_idle"
 	if animation_player.current_animation != clip:
 		animation_player.play(clip, 0.15)
@@ -157,7 +210,7 @@ func push_objects(delta: float) -> void:
 		if body is RigidBody3D and not body.freeze:
 			body.apply_central_impulse(direction * PUSH_FORCE * delta)
 		elif body is CharacterBody3D:
-			push_dead_body(body, direction, BODY_PUSH_FORCE * delta)
+			push_dead_body(body, direction, body_push_force * delta)
 
 
 func is_attacking() -> bool:
@@ -166,6 +219,11 @@ func is_attacking() -> bool:
 
 func attack() -> void:
 	if round_over or is_eliminated or is_attacking():
+		return
+	if carry.has_gun():
+		carry.held_object.fire()
+		return
+	if dash_left > 0:
 		return
 	hits.clear()
 	if carry.has_sword():
@@ -188,7 +246,7 @@ func update_attack() -> void:
 	if current_attack == PUNCH:
 		if time >= PUNCH_DELAY and time <= 0.68:
 			for body in attack_hitbox.get_overlapping_bodies():
-				strike(body, punch_force, PUNCH_UPWARD_FORCE)
+				strike(body, punch_force, punch_upward_force, punch_knockback_scale)
 	elif carry.has_sword():
 		var sword := carry.held_object as ArenaSword
 		for window: Vector2 in SWINGS[current_attack]:
@@ -204,7 +262,7 @@ func _finish_attack(clip: StringName) -> void:
 		hits.clear()
 
 
-func strike(body: Node3D, force: float, lift: float) -> void:
+func strike(body: Node3D, force: float, lift: float, player_scale: float) -> void:
 	if round_over or body == self or body is StaticBody3D or hits.has(body):
 		return
 	hits[body] = true
@@ -217,11 +275,12 @@ func strike(body: Node3D, force: float, lift: float) -> void:
 		body.apply_central_impulse(impulse)
 		body.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 3.0)
 	elif body.has_method("receive_knockback"):
-		body.receive_knockback(impulse)
+		body.receive_knockback(Vector3(impulse.x * player_scale, lift, impulse.z * player_scale))
 
 
 func end_round(winner: bool) -> void:
 	super(winner)
+	dash_left = 0
 	current_attack = &""
 	hits.clear()
 	carry.drop_object()
@@ -233,5 +292,6 @@ func eliminate() -> void:
 	if not round_over and not is_eliminated:
 		current_attack = &""
 		hits.clear()
+		dash_left = 0
 		player_collision.rotation.y = visual.rotation.y
 	super()
