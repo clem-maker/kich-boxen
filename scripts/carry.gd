@@ -68,6 +68,8 @@ func pick_up_nearest() -> void:
 	var nearest_distance : float = INF
 	for body in pickup_area.get_overlapping_bodies():
 		if body is RigidBody3D and not body.freeze and body.mass <= MAX_PICKUP_MASS:
+			if body.has_method("fire") and body.ammo == 0:
+				continue
 			var distance : float = player.global_position.distance_to(body.global_position)
 			if distance < nearest_distance:
 				nearest = body

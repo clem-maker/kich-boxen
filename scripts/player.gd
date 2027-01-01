@@ -1,7 +1,16 @@
 class_name ArenaPlayer
 extends "res://scripts/arena_body.gd"
 
+const HUD := preload("res://scripts/player_hud.gd")
+const DashFX := preload("res://scripts/dash_fx.gd")
+const DASH_DURATION := 0.25
+const DASH_CHARGES := 3
+const RECHARGE_TIME := 5.0
 const CLIPS := {
+	&"dash_forward": preload("res://assets/animations/Standing Dodge Forward.fbx"),
+	&"dash_backward": preload("res://assets/animations/Standing Dodge Backward.fbx"),
+	&"dash_left": preload("res://assets/animations/Standing Dodge Left.fbx"),
+	&"dash_right": preload("res://assets/animations/Standing Dodge Right.fbx"),
 	&"walk": preload("res://assets/animations/Walking.fbx"),
 	&"punch": preload("res://assets/animations/Body Jab Cross.fbx"),
 	&"sword_idle": preload("res://assets/animations/Great Sword Idle.fbx"),
@@ -19,6 +28,12 @@ const SWINGS := {
 const IDLE := &"mixamo_com"
 const PUNCH := &"moves/punch"
 static var moves: AnimationLibrary
+
+var dash_charges := DASH_CHARGES
+var recharge_time := 0.0
+var dash_left := 0.0
+var dash_direction := Vector3.ZERO
+var dash_fx := DashFX.new()
 
 var current_attack: StringName
 var last_swing: StringName
@@ -61,6 +76,10 @@ func _ready() -> void:
 	animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	animation_player.animation_finished.connect(_finish_attack)
 	animation_player.play(IDLE)
+	add_child(dash_fx)
+	var overlay := CanvasLayer.new()
+	add_child(overlay)
+	overlay.add_child(HUD.new(self))
 
 
 func build_moves() -> AnimationLibrary:
@@ -117,9 +136,12 @@ func _physics_process(delta: float) -> void:
 	if jump and is_on_floor():
 		velocity.y = jump_force
 
-	walk(direction, delta)
-	velocity.x = movement_velocity.x + knockback_velocity.x
-	velocity.z = movement_velocity.z + knockback_velocity.z
+	var travel := _dash_velocity(direction, delta)
+	if travel.is_zero_approx():
+		walk(direction, delta)
+		travel = movement_velocity
+	velocity.x = travel.x + knockback_velocity.x
+	velocity.z = travel.z + knockback_velocity.z
 	move_and_slide()
 
 	check_elimination()
@@ -127,6 +149,37 @@ func _physics_process(delta: float) -> void:
 		knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, knockback_decay * delta)
 		push_objects(delta)
 		update_attack()
+
+
+func _dash_velocity(direction: Vector3, delta: float) -> Vector3:
+	if round_over:
+		return Vector3.ZERO
+	if dash_charges < DASH_CHARGES:
+		recharge_time += delta
+		if recharge_time >= RECHARGE_TIME - 0.000001:
+			dash_charges += 1
+			recharge_time = maxf(0, recharge_time - RECHARGE_TIME) if dash_charges < DASH_CHARGES else 0.0
+
+	if Input.is_action_just_pressed("dash") and dash_left <= 0 and dash_charges > 0 and not is_attacking():
+		dash_direction = visual.global_basis.z if direction.is_zero_approx() else direction
+		dash_charges -= 1
+		dash_left = DASH_DURATION
+		var local := visual.global_basis.inverse() * dash_direction
+		# This Mixamo rig faces +Z, with the character's left along +X.
+		var clip := &"moves/dash_forward" if local.z >= 0 else &"moves/dash_backward"
+		if absf(local.x) > absf(local.z):
+			clip = &"moves/dash_left" if local.x > 0 else &"moves/dash_right"
+		animation_player.play(clip, 0.045, animation_player.get_animation(clip).length / DASH_DURATION)
+		dash_fx.burst(dash_direction, is_on_floor())
+
+	if dash_left <= 0:
+		return Vector3.ZERO
+	# Keep the boost out of movement_velocity so it cannot bleed into normal walking.
+	var fraction := minf(1, dash_left / delta)
+	dash_left = maxf(0, dash_left - delta)
+	if dash_left < 0.000001:
+		dash_left = 0
+	return dash_direction * walk_speed * 3.0 * fraction
 
 
 func walk(direction: Vector3, delta: float) -> void:
@@ -169,6 +222,8 @@ func attack() -> void:
 		return
 	if carry.has_gun():
 		carry.held_object.fire()
+		return
+	if dash_left > 0:
 		return
 	hits.clear()
 	if carry.has_sword():
@@ -225,6 +280,7 @@ func strike(body: Node3D, force: float, lift: float, player_scale: float) -> voi
 
 func end_round(winner: bool) -> void:
 	super(winner)
+	dash_left = 0
 	current_attack = &""
 	hits.clear()
 	carry.drop_object()
@@ -236,5 +292,6 @@ func eliminate() -> void:
 	if not round_over and not is_eliminated:
 		current_attack = &""
 		hits.clear()
+		dash_left = 0
 		player_collision.rotation.y = visual.rotation.y
 	super()

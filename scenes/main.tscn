@@ -7,14 +7,23 @@
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="5_main"]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_h2yge"]
+[ext_resource type="Texture2D" path="res://assets/sky/Sky_Day_BlueSky_Equirect.png" id="6_sky"]
+
+[sub_resource type="PanoramaSkyMaterial" id="DayPanorama"]
+panorama = ExtResource("6_sky")
 
 [sub_resource type="Sky" id="Sky_0xm2m"]
-sky_material = SubResource("ProceduralSkyMaterial_h2yge")
+sky_material = SubResource("DayPanorama")
+radiance_size = 2
+process_mode = 1
 
 [sub_resource type="Environment" id="Environment_ig7tw"]
 background_mode = 2
 sky = SubResource("Sky_0xm2m")
+ambient_light_source = 3
+ambient_light_color = Color(0.82, 0.89, 1, 1)
+ambient_light_sky_contribution = 0.58
+ambient_light_energy = 0.74
 tonemap_mode = 2
 tonemap_agx_white = 2.0
 adjustment_enabled = true
@@ -32,7 +41,9 @@ environment = SubResource("Environment_ig7tw")
 transform = Transform3D(0.43301272, 0.17677653, -0.88388354, 0.24999996, 0.91855866, 0.30618614, 0.8660254, -0.35355335, 0.35355344, 0, 0, 0)
 light_color = Color(0.9411765, 1, 0.85882354, 1)
 shadow_enabled = true
-shadow_blur = 0.8
+shadow_blur = 1.15
+shadow_opacity = 0.78
+directional_shadow_max_distance = 42.0
 sky_mode = 1
 
 [node name="Charakter_clemens" parent="." unique_id=1414974444 node_paths=PackedStringArray("player_adrian") instance=ExtResource("2_0wfyh")]

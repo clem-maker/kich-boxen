@@ -36,6 +36,11 @@ common/auto_focus_strategy=1
 
 [input]
 
+dash={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194325)]
+}
+
 right={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,
