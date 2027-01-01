@@ -37,5 +37,5 @@ func _physics_process(delta: float) -> void:
 		chase.y = velocity.y + get_gravity().y * delta
 	velocity = chase + knockback_velocity
 	move_and_slide()
-	knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, 3.0 * delta)
+	knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, knockback_decay * delta)
 	check_elimination()

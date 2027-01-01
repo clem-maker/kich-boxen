@@ -15,6 +15,7 @@ const BLADE_CENTER := Vector3(0, 0, -0.15)
 @export_range(0, 10) var drop_spin := 4.0
 @export_range(0, 10) var bounce_spin := 3.0
 @export_group("Weapon combat")
+@export_range(0, 2, 0.01) var swing_knockback_scale := 0.6
 @export var swing_force := 16.0
 @export var swing_lift := 4.5
 @export_range(0.08, 0.35) var hit_radius := 0.17
@@ -78,4 +79,4 @@ func sweep(previous: Transform3D, wielder: CharacterBody3D) -> void:
 		var pose := previous.interpolate_with(current, float(i) / samples)
 		query.transform = pose * Transform3D(alignment, BLADE_CENTER)
 		for result in space.intersect_shape(query):
-			wielder.strike(result.collider, swing_force, swing_lift)
+			wielder.strike(result.collider, swing_force, swing_lift, swing_knockback_scale)

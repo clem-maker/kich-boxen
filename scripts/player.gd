@@ -28,11 +28,8 @@ var previous_sword_pose: Transform3D
 const GRAVITY : float = 9.8
 const ACCELERATION : float = 15.0
 const ROTATION_SPEED : float = 12.0
-const PUNCH_UPWARD_FORCE : float = 4.0
 const PUNCH_DELAY : float = 0.3
-const KNOCKBACK_DECAY : float = 3.0
 const PUSH_FORCE : float = 25.0
-const BODY_PUSH_FORCE : float = 12.0
 
 @export_group("movement")
 @export var walk_speed : float = 4.0
@@ -41,6 +38,9 @@ const BODY_PUSH_FORCE : float = 12.0
 
 @export_group("combat")
 @export var punch_force : float = 12.0
+@export var punch_upward_force := 4.0
+@export_range(0, 2, 0.01) var punch_knockback_scale := 0.5
+@export var body_push_force := 12.0
 
 @onready var visual : Node3D = $Visual
 @onready var animation_player : AnimationPlayer = $Visual/Idle/AnimationPlayer
@@ -124,7 +124,7 @@ func _physics_process(delta: float) -> void:
 
 	check_elimination()
 	if not round_over and not is_eliminated:
-		knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
+		knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, knockback_decay * delta)
 		push_objects(delta)
 		update_attack()
 
@@ -157,7 +157,7 @@ func push_objects(delta: float) -> void:
 		if body is RigidBody3D and not body.freeze:
 			body.apply_central_impulse(direction * PUSH_FORCE * delta)
 		elif body is CharacterBody3D:
-			push_dead_body(body, direction, BODY_PUSH_FORCE * delta)
+			push_dead_body(body, direction, body_push_force * delta)
 
 
 func is_attacking() -> bool:
@@ -188,7 +188,7 @@ func update_attack() -> void:
 	if current_attack == PUNCH:
 		if time >= PUNCH_DELAY and time <= 0.68:
 			for body in attack_hitbox.get_overlapping_bodies():
-				strike(body, punch_force, PUNCH_UPWARD_FORCE)
+				strike(body, punch_force, punch_upward_force, punch_knockback_scale)
 	elif carry.has_sword():
 		var sword := carry.held_object as ArenaSword
 		for window: Vector2 in SWINGS[current_attack]:
@@ -204,7 +204,7 @@ func _finish_attack(clip: StringName) -> void:
 		hits.clear()
 
 
-func strike(body: Node3D, force: float, lift: float) -> void:
+func strike(body: Node3D, force: float, lift: float, player_scale: float) -> void:
 	if round_over or body == self or body is StaticBody3D or hits.has(body):
 		return
 	hits[body] = true
@@ -217,7 +217,7 @@ func strike(body: Node3D, force: float, lift: float) -> void:
 		body.apply_central_impulse(impulse)
 		body.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 3.0)
 	elif body.has_method("receive_knockback"):
-		body.receive_knockback(impulse)
+		body.receive_knockback(Vector3(impulse.x * player_scale, lift, impulse.z * player_scale))
 
 
 func end_round(winner: bool) -> void:
