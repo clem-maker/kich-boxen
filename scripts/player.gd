@@ -30,6 +30,7 @@ const BODY_PUSH_FORCE : float = 12.0
 @onready var spring_arm : SpringArm3D = $CameraPivot/SpringArm3D
 @onready var carry : Node3D = $Carry
 
+
 func _ready() -> void:
 	super()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -132,3 +133,7 @@ func eliminate() -> void:
 	if not is_eliminated:
 		player_collision.rotation.y = visual.rotation.y
 	super()
+	
+
+func control_shader() ->void:
+	pass
