@@ -1,16 +1,35 @@
 class_name ArenaPlayer
 extends "res://scripts/arena_body.gd"
 
-# Namen so eintragen, wie sie im AnimationPlayer stehen
-const IDLE_ANIMATION : StringName = &"mixamo_com"
-const WALK_ANIMATION : StringName = &"walking/mixamo_com"
-const ATTACK_ANIMATION : StringName = &"attack/mixamo_com"
+const CLIPS := {
+	&"walk": preload("res://assets/animations/Walking.fbx"),
+	&"punch": preload("res://assets/animations/Body Jab Cross.fbx"),
+	&"sword_idle": preload("res://assets/animations/Great Sword Idle.fbx"),
+	&"sword_walk": preload("res://assets/animations/Great Sword Walk.fbx"),
+	&"slash": preload("res://assets/animations/Great Sword Slash.fbx"),
+	&"combo": preload("res://assets/animations/Great Sword Slash (1).fbx"),
+	&"spin": preload("res://assets/animations/Great Sword High Spin Attack.fbx"),
+}
+# Active swing frames in the 30 fps FBXs. A multi-swing clip shares a single hit list.
+const SWINGS := {
+	&"moves/slash": [Vector2(21, 35)],
+	&"moves/combo": [Vector2(18, 32), Vector2(45, 59), Vector2(72, 85)],
+	&"moves/spin": [Vector2(10, 40)],
+}
+const IDLE := &"mixamo_com"
+const PUNCH := &"moves/punch"
+static var moves: AnimationLibrary
+
+var current_attack: StringName
+var last_swing: StringName
+var hits := {}
+var previous_sword_pose: Transform3D
 
 const GRAVITY : float = 9.8
 const ACCELERATION : float = 15.0
 const ROTATION_SPEED : float = 12.0
 const PUNCH_UPWARD_FORCE : float = 4.0
-const PUNCH_DELAY : float = 0.2
+const PUNCH_DELAY : float = 0.3
 const KNOCKBACK_DECAY : float = 3.0
 const PUSH_FORCE : float = 25.0
 const BODY_PUSH_FORCE : float = 12.0
@@ -24,35 +43,61 @@ const BODY_PUSH_FORCE : float = 12.0
 @export var punch_force : float = 12.0
 
 @onready var visual : Node3D = $Visual
-@onready var animation_player : AnimationPlayer = visual.find_child("AnimationPlayer", true, false)
+@onready var animation_player : AnimationPlayer = $Visual/Idle/AnimationPlayer
 @onready var attack_hitbox : Area3D = $Visual/AttackHitbox
 @onready var camera_pivot : Node3D = $CameraPivot
 @onready var spring_arm : SpringArm3D = $CameraPivot/SpringArm3D
-@onready var carry : Node3D = $Carry
-@export_group("mesh")
-@onready var mesh: MeshInstance3D = $Visual/Idle/Skeleton3D/Quadsphere_001
-
+@onready var carry : PlayerCarry = $Carry
 
 
 func _ready() -> void:
 	super()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	spring_arm.add_excluded_object(get_rid())
+	if moves == null:
+		moves = build_moves()
+	animation_player.add_animation_library(&"moves", moves)
+	animation_player.get_animation(IDLE).loop_mode = Animation.LOOP_LINEAR
+	animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	animation_player.animation_finished.connect(_finish_attack)
+	animation_player.play(IDLE)
+
+
+func build_moves() -> AnimationLibrary:
+	# All supplied FBXs use the same Skeleton3D:mixamorig_* tracks and clip name.
+	var library := AnimationLibrary.new()
+	for key in CLIPS:
+		var source: Node = CLIPS[key].instantiate()
+		var animator := source.get_node("AnimationPlayer") as AnimationPlayer
+		var clip := animator.get_animation(IDLE).duplicate() as Animation
+		source.free()
+		var loops: bool = key in [&"walk", &"sword_walk", &"sword_idle"]
+		clip.loop_mode = Animation.LOOP_LINEAR if loops else Animation.LOOP_NONE
+		# Keep vertical hip movement. Horizontal travel belongs to the controller.
+		var hips := clip.find_track(^"Skeleton3D:mixamorig_Hips", Animation.TYPE_POSITION_3D)
+		for frame in clip.track_get_key_count(hips):
+			var value: Vector3 = clip.track_get_key_value(hips, frame)
+			clip.track_set_key_value(hips, frame, Vector3(0, value.y, 0))
+		library.add_animation(key, clip)
+	return library
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_camera(event.relative * mouse_sensitivity)
-	elif event.is_action_pressed("punch"):
+	elif not round_over and event.is_action_pressed("attack"):
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			attack()
 		else:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
+
 func rotate_camera(amount: Vector2) -> void:
 	camera_pivot.rotate_y(-amount.x)
 	spring_arm.rotation.x = clampf(spring_arm.rotation.x - amount.y, deg_to_rad(-60), deg_to_rad(30))
+
 
 func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("left","right","up","down")
@@ -78,21 +123,27 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	check_elimination()
-	if not is_eliminated:
+	if not round_over and not is_eliminated:
 		knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, KNOCKBACK_DECAY * delta)
 		push_objects(delta)
+		update_attack()
+
 
 func walk(direction: Vector3, delta: float) -> void:
 	if is_attacking():
 		movement_velocity = Vector3.ZERO
 		return
 	movement_velocity = movement_velocity.move_toward(direction * walk_speed, ACCELERATION * delta)
-	if direction == Vector3.ZERO:
-		animation_player.play(IDLE_ANIMATION, 0.15)
-		return
-	var target_rotation := atan2(direction.x, direction.z)
-	visual.rotation.y = lerp_angle(visual.rotation.y, target_rotation, minf(ROTATION_SPEED * delta, 1.0))
-	animation_player.play(WALK_ANIMATION, 0.15)
+	var moving := not direction.is_zero_approx()
+	if moving:
+		var target_rotation := atan2(direction.x, direction.z)
+		visual.rotation.y = lerp_angle(visual.rotation.y, target_rotation, minf(ROTATION_SPEED * delta, 1.0))
+	var clip := &"moves/walk" if moving else IDLE
+	if carry.has_sword():
+		clip = &"moves/sword_walk" if moving else &"moves/sword_idle"
+	if animation_player.current_animation != clip:
+		animation_player.play(clip, 0.15)
+
 
 func push_objects(delta: float) -> void:
 	if movement_velocity.length_squared() < 0.01:
@@ -108,35 +159,79 @@ func push_objects(delta: float) -> void:
 		elif body is CharacterBody3D:
 			push_dead_body(body, direction, BODY_PUSH_FORCE * delta)
 
+
 func is_attacking() -> bool:
-	return animation_player.current_animation == ATTACK_ANIMATION
+	return current_attack != &""
+
 
 func attack() -> void:
-	if is_eliminated or is_attacking() or carry.is_holding():
+	if round_over or is_eliminated or is_attacking():
 		return
-	animation_player.play(ATTACK_ANIMATION, 0.15)
-	await get_tree().create_timer(PUNCH_DELAY, true, true).timeout
-	if is_attacking() and not is_eliminated:
-		punch_hit()
+	hits.clear()
+	if carry.has_sword():
+		var options := SWINGS.keys()
+		options.erase(last_swing)
+		current_attack = options.pick_random()
+		last_swing = current_attack
+		previous_sword_pose = carry.held_object.global_transform
+	elif not carry.is_holding():
+		current_attack = PUNCH
+	else:
+		return
+	animation_player.play(current_attack, 0.12)
 
-func punch_hit() -> void:
-	for body in attack_hitbox.get_overlapping_bodies():
-		if body == self:
-			continue
-		var direction : Vector3 = body.global_position - global_position
-		direction.y = 0.0
-		var impulse := direction.normalized() * punch_force + Vector3.UP * PUNCH_UPWARD_FORCE
-		if body is RigidBody3D:
-			body.apply_central_impulse(impulse)
-			body.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 3.0)
-		elif body.has_method("receive_knockback"):
-			body.receive_knockback(impulse)
+
+func update_attack() -> void:
+	if not is_attacking():
+		return
+	var time := animation_player.current_animation_position
+	if current_attack == PUNCH:
+		if time >= PUNCH_DELAY and time <= 0.68:
+			for body in attack_hitbox.get_overlapping_bodies():
+				strike(body, punch_force, PUNCH_UPWARD_FORCE)
+	elif carry.has_sword():
+		var sword := carry.held_object as ArenaSword
+		for window: Vector2 in SWINGS[current_attack]:
+			if time * 30.0 >= window.x and time * 30.0 <= window.y:
+				sword.sweep(previous_sword_pose, self)
+				break
+		previous_sword_pose = sword.global_transform
+
+
+func _finish_attack(clip: StringName) -> void:
+	if clip == current_attack:
+		current_attack = &""
+		hits.clear()
+
+
+func strike(body: Node3D, force: float, lift: float) -> void:
+	if round_over or body == self or body is StaticBody3D or hits.has(body):
+		return
+	hits[body] = true
+	var direction := body.global_position - global_position
+	direction.y = 0.0
+	if direction.is_zero_approx():
+		direction = visual.global_basis.z
+	var impulse := direction.normalized() * force + Vector3.UP * lift
+	if body is RigidBody3D and not body.freeze:
+		body.apply_central_impulse(impulse)
+		body.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 3.0)
+	elif body.has_method("receive_knockback"):
+		body.receive_knockback(impulse)
+
+
+func end_round(winner: bool) -> void:
+	super(winner)
+	current_attack = &""
+	hits.clear()
+	carry.drop_object()
+	if winner:
+		animation_player.play(IDLE, 0.15)
+
 
 func eliminate() -> void:
-	if not is_eliminated:
+	if not round_over and not is_eliminated:
+		current_attack = &""
+		hits.clear()
 		player_collision.rotation.y = visual.rotation.y
 	super()
-	
-
-func control_shader() ->void:
-	pass

@@ -1,6 +1,7 @@
 class_name PlayerCarry
-extends Node
+extends Node3D
 
+const ChairScript := preload("res://scripts/chair.gd")
 const THROW_UPWARD_FORCE : float = 3.0
 const MAX_PICKUP_MASS : float = 20.0
 
@@ -10,30 +11,53 @@ var held_object : RigidBody3D
 var saved_layer : int
 var saved_mask : int
 
-@onready var player : CharacterBody3D = $'..'
+@onready var player : CharacterBody3D = $".."
 @onready var pickup_area : Area3D = $"../Visual/PickupArea"
 @onready var hold_point : Marker3D = $"../Visual/HoldPoint"
+@onready var hand : BoneAttachment3D = $"../Visual/Idle/Skeleton3D/SwordHand"
+
+
+func _ready() -> void:
+	# BoneAttachment3D updates after the animation has been applied.
+	hand.get_parent().skeleton_updated.connect(_sync_sword)
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	if player.is_eliminated:
+	if player.round_over or player.is_eliminated or player.is_attacking():
 		return
-	if event.is_action_pressed("pickup") and not player.is_attacking():
+	if event.is_action_pressed("pickup"):
 		if is_holding():
 			drop_object()
 		else:
 			pick_up_nearest()
-	elif event.is_action_pressed("throw") and is_holding() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	elif event.is_action_pressed("throw") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		throw_object()
 
+
+func _sync_sword() -> void:
+	if has_sword():
+		held_object.follow_hand(hand)
+
+
 func _physics_process(_delta: float) -> void:
-	if is_holding():
-		held_object.global_position = hold_point.global_position
-		held_object.global_rotation = hold_point.global_rotation
+	if is_holding() and not has_sword():
+		if held_object is ChairScript:
+			held_object.global_transform = player.visual.global_transform.translated_local(Vector3(0, 1.05, 1.2))
+		else:
+			held_object.global_transform = hold_point.global_transform
+
 
 func is_holding() -> bool:
 	return is_instance_valid(held_object)
 
+
+func has_sword() -> bool:
+	return is_holding() and held_object is ArenaSword
+
+
 func pick_up_nearest() -> void:
+	if player.round_over or is_holding() or player.is_eliminated or player.is_attacking():
+		return
 	var nearest : RigidBody3D = null
 	var nearest_distance : float = INF
 	for body in pickup_area.get_overlapping_bodies():
@@ -47,25 +71,41 @@ func pick_up_nearest() -> void:
 	held_object = nearest
 	saved_layer = nearest.collision_layer
 	saved_mask = nearest.collision_mask
+	nearest.linear_velocity = Vector3.ZERO
+	nearest.angular_velocity = Vector3.ZERO
 	nearest.freeze = true
 	nearest.collision_layer = 0
 	nearest.collision_mask = 0
+	_sync_sword()
 
-# Auch mit dem Signal "eliminated" des Spielers verbunden
-func drop_object() -> void:
+
+# Also connected to the player's eliminated signal.
+func drop_object(thrown := false) -> void:
 	if not is_holding():
 		return
-	held_object.collision_layer = saved_layer
-	held_object.collision_mask = saved_mask
-	held_object.freeze = false
-	held_object.linear_velocity = player.velocity
-	held_object.angular_velocity = Vector3.ZERO
+	var body := held_object
 	held_object = null
+	var forward := hold_point.global_position - player.global_position
+	forward.y = 0.0
+	forward = forward.normalized()
+	body.angular_velocity = Vector3.ZERO
+	if body is ArenaSword:
+		body.prepare_release(player, forward, thrown)
+	body.collision_layer = saved_layer
+	body.collision_mask = saved_mask
+	body.freeze = false
+	body.sleeping = false
+	body.linear_velocity = player.velocity
+	if body is ArenaSword:
+		body.spin_on_release(forward, thrown)
+	if thrown and body is ChairScript:
+		body.toss(forward, THROW_UPWARD_FORCE)
+	elif thrown:
+		body.apply_central_impulse(forward * throw_force + Vector3.UP * THROW_UPWARD_FORCE)
+		if not body is ArenaSword:
+			body.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 5.0)
+
 
 func throw_object() -> void:
-	var body := held_object
-	var direction := hold_point.global_position - player.global_position
-	direction.y = 0.0
-	drop_object()
-	body.apply_central_impulse(direction.normalized() * throw_force + Vector3.UP * THROW_UPWARD_FORCE)
-	body.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 5.0)
+	if not player.round_over and is_holding() and not player.is_eliminated and not player.is_attacking():
+		drop_object(true)

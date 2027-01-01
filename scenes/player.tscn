@@ -22,7 +22,7 @@ shader_parameter/body_color = Color(1, 0, 0, 1)
 shader_parameter/is_dead = false
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g2els"]
-size = Vector3(1.4, 1.2, 0.7529297)
+size = Vector3(1.4, 1.7, 0.7529297)
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_jyhfs"]
 radius = 1.5
@@ -43,6 +43,7 @@ shape = SubResource("CapsuleShape3D_o5qli")
 transform = Transform3D(10, 0, 0, 0, 10, 0, 0, 0, 10, 0, 0, 0)
 
 [node name="Skeleton3D" parent="Visual/Idle" index="0" unique_id=2103243088]
+modifier_callback_mode_process = 0
 bones/0/position = Vector3(-0.0020728074, 0.047976952, 0.0007154435)
 bones/0/rotation = Quaternion(0.041507993, -0.429563, -0.027916133, 0.90165037)
 bones/1/rotation = Quaternion(0.118276335, 0.0058255424, 0.023486607, 0.9926859)
@@ -77,10 +78,16 @@ script = ExtResource("3_dqkch")
 [node name="Quadsphere_001" parent="Visual/Idle/Skeleton3D" index="0" unique_id=1817139281]
 material_override = SubResource("ShaderMaterial_tbgi4")
 
+[node name="SwordHand" type="BoneAttachment3D" parent="Visual/Idle/Skeleton3D" index="1"]
+bone_name = "mixamorig_RightHand"
+bone_idx = 18
+
 [node name="AttackHitbox" type="Area3D" parent="Visual" unique_id=1146523856]
+collision_layer = 0
+collision_mask = 3
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Visual/AttackHitbox" unique_id=1097598904]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.62646484)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0.62646484)
 shape = SubResource("BoxShape3D_g2els")
 
 [node name="PickupArea" type="Area3D" parent="Visual" unique_id=786811713]

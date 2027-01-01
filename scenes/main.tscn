@@ -5,6 +5,17 @@
 [ext_resource type="PackedScene" uid="uid://be0s2d3cgi8s1" path="res://scenes/player.tscn" id="3_sugp2"]
 [ext_resource type="PackedScene" uid="uid://cqqmxqb4lou1o" path="res://scenes/object.tscn" id="4_jyhfs"]
 [ext_resource type="PackedScene" uid="uid://brca8so72sycq" path="res://assets/blender modelle/weapons/swort.glb" id="5_tbgi4"]
+[ext_resource type="Script" uid="uid://ch72m8rhtu5os" path="res://scripts/victory.gd" id="7_victory"]
+[ext_resource type="Script" uid="uid://cwjixn25d2xyo" path="res://scripts/sword.gd" id="6_sword"]
+
+[ext_resource type="PackedScene" path="res://scenes/chair.tscn" id="8_chair"]
+
+[sub_resource type="BoxShape3D" id="SwordShape"]
+size = Vector3(0.15, 0.1, 1.1)
+
+[sub_resource type="PhysicsMaterial" id="SwordPhysics"]
+friction = 0.26
+bounce = 0.56
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_h2yge"]
 
@@ -22,6 +33,7 @@ adjustment_brightness = 1.05
 adjustment_saturation = 1.2
 
 [node name="main" type="Node3D" unique_id=743044976]
+script = ExtResource("7_victory")
 
 [node name="ground" parent="." unique_id=1315589238 instance=ExtResource("1_o5qli")]
 
@@ -37,15 +49,31 @@ sky_mode = 1
 
 [node name="Charakter_clemens" parent="." unique_id=1414974444 node_paths=PackedStringArray("player_adrian") instance=ExtResource("2_0wfyh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+player_name = "Clemens"
 SPEED = 120.0
 player_adrian = NodePath("../player_adrian")
 
 [node name="player_adrian" parent="." unique_id=2088715150 instance=ExtResource("3_sugp2")]
+player_name = "Adrian"
 ghost_jump_force = 30.0
 
 [node name="object" parent="." unique_id=1873309459 instance=ExtResource("4_jyhfs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8955612, -4.875496)
 mass = 2.0
 
-[node name="swort" parent="." unique_id=1237263315 instance=ExtResource("5_tbgi4")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 3)
+[node name="Sword" type="RigidBody3D" parent="."]
+position = Vector3(0, 0.32, 3)
+collision_mask = 3
+physics_material_override = SubResource("SwordPhysics")
+continuous_cd = true
+angular_damp = 0.45
+script = ExtResource("6_sword")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Sword"]
+shape = SubResource("SwordShape")
+
+[node name="swort" parent="Sword" unique_id=1237263315 instance=ExtResource("5_tbgi4")]
+position = Vector3(0, 0, 0.05)
+
+[node name="Chair" parent="." instance=ExtResource("8_chair")]
+position = Vector3(3, 0.86, 0)
