@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dqa3g511tnq2r"
-path="res://.godot/imported/Charakter A 01 red.glb-a7ba670adaf9cc1b9cf3c59f9c295145.scn"
+path="res://.godot/imported/Charakter A 01 red.glb-e163f6ad3ff5a3e48d619388c331333b.scn"
 
 [deps]
 
-source_file="res://assets/blender modelle/Charakter A 01 red.glb"
-dest_files=["res://.godot/imported/Charakter A 01 red.glb-a7ba670adaf9cc1b9cf3c59f9c295145.scn"]
+source_file="res://assets/blender modelle/charakters/Charakter A 01 red.glb"
+dest_files=["res://.godot/imported/Charakter A 01 red.glb-e163f6ad3ff5a3e48d619388c331333b.scn"]
 
 [params]
 

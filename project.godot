@@ -26,6 +26,10 @@ window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[global_group]
+
+weapons="a group to quickly get access to the weapons"
+
 [gui]
 
 common/auto_focus_strategy=1
@@ -257,7 +261,7 @@ joypads/ignore_joypad_on_unfocused_application=true
 [physics]
 
 3d/physics_engine="Jolt Physics"
-3d/default_gravity=9.799999999999997
+3d/default_gravity=9.799999999999995
 
 [rendering]
 
