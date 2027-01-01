@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmiomt0s1klxp"
-path.s3tc="res://.godot/imported/swort_brown_leather_nor_4k.png-9285c483fc9c6e83c7e9a5802945477a.s3tc.ctex"
+uid="uid://b4gsa4o6d7nwj"
+path.s3tc="res://.godot/imported/swort_normal_godot.png-e839d4e01869ffdf5b253e3a42ee1052.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "a27de4ad90659a754f3c55f4c65840c4"
+"md5": "3da310ac70e678082c8eb750c223dd1e"
 }
 
 [deps]
 
-source_file="res://assets/blender modelle/weapons/swort_brown_leather_nor_4k.png"
-dest_files=["res://.godot/imported/swort_brown_leather_nor_4k.png-9285c483fc9c6e83c7e9a5802945477a.s3tc.ctex"]
+source_file="res://assets/blender modelle/weapons/swort_normal_godot.png"
+dest_files=["res://.godot/imported/swort_normal_godot.png-e839d4e01869ffdf5b253e3a42ee1052.s3tc.ctex"]
 
 [params]
 
@@ -33,7 +33,7 @@ mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
 roughness/mode=1
-roughness/src_normal="res://assets/blender modelle/weapons/swort_brown_leather_nor_4k.png"
+roughness/src_normal="res://assets/blender modelle/weapons/swort_normal_godot.png"
 process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2

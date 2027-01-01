@@ -26,6 +26,10 @@ window/size/viewport_height=1080
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
+[global_group]
+
+weapons="a group to quickly get access to the weapons"
+
 [gui]
 
 common/auto_focus_strategy=1

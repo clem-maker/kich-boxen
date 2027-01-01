@@ -3,8 +3,8 @@
 [ext_resource type="Script" uid="uid://b4o6tsqhegv5x" path="res://scripts/player.gd" id="1_g2els"]
 [ext_resource type="Script" uid="uid://bjwpopjynygfg" path="res://scripts/ghost_wobble.gd" id="3_dqkch"]
 [ext_resource type="PackedScene" uid="uid://px1ciusdqh4m" path="res://assets/animations/Idle.fbx" id="3_qhqgy"]
-[ext_resource type="Script" uid="uid://yismuc22of41" path="res://scenes/carry.gd" id="4_dqkch"]
-[ext_resource type="Shader" uid="uid://c5hg17wuofgxj" path="res://scenes/player.gdshader" id="4_qlg0r"]
+[ext_resource type="Script" uid="uid://yismuc22of41" path="res://scripts/carry.gd" id="4_dqkch"]
+[ext_resource type="Shader" uid="uid://c5hg17wuofgxj" path="res://scripts/player.gdshader" id="4_qlg0r"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_o5qli"]
 radius = 0.35

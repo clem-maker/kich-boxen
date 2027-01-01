@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8ms2mutap2j1"
-path.s3tc="res://.godot/imported/swort_brown_leather_albedo_1k.jpg-044aa988c9e9d171d5430d59a62676f4.s3tc.ctex"
+uid="uid://cnfghxmo0pwu0"
+path.s3tc="res://.godot/imported/swort_albedo_alpha.png-446d7268a19d6deada813cf1d9b9844a.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "5343a8de44032cbcb9e983cb58c8378d"
+"md5": "48e7ec7f6ccb6e2392618e3b75e951e3"
 }
 
 [deps]
 
-source_file="res://assets/blender modelle/weapons/swort_brown_leather_albedo_1k.jpg"
-dest_files=["res://.godot/imported/swort_brown_leather_albedo_1k.jpg-044aa988c9e9d171d5430d59a62676f4.s3tc.ctex"]
+source_file="res://assets/blender modelle/weapons/swort_albedo_alpha.png"
+dest_files=["res://.godot/imported/swort_albedo_alpha.png-446d7268a19d6deada813cf1d9b9844a.s3tc.ctex"]
 
 [params]
 
