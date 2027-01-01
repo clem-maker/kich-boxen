@@ -17,7 +17,9 @@ enum State { ALIVE, ELIMINATED_FALLING, ELIMINATED_BOUNCING, ELIMINATED_LANDED }
 var state := State.ALIVE
 var is_eliminated: bool:
 	get: return state != State.ALIVE
+@export var player_name := ""
 var won_round := false
+var round_over := false
 var returning_from_void := false
 var movement_velocity := Vector3.ZERO
 var knockback_velocity := Vector3.ZERO
@@ -38,12 +40,16 @@ func get_arena_surface_y() -> float:
 
 
 func check_elimination() -> void:
+	if round_over:
+		if won_round:
+			keep_winner_on_stage()
+		return
 	if not is_eliminated and global_position.y < get_arena_surface_y() + elimination_height:
 		eliminate()
 
 
 func eliminate() -> void:
-	if is_eliminated:
+	if round_over or is_eliminated:
 		return
 
 	state = State.ELIMINATED_FALLING
@@ -70,7 +76,33 @@ func eliminate() -> void:
 		survivors[0].round_won.emit()
 
 
+func end_round(winner: bool) -> void:
+	round_over = true
+	won_round = winner
+	knockback_velocity = Vector3.ZERO
+	if winner:
+		keep_winner_on_stage()
+	else:
+		hide()
+		set_physics_process(false)
+		collision_layer = 0
+		collision_mask = 0
+
+
+func keep_winner_on_stage() -> void:
+	var center := platform.global_position
+	var offset := global_position - center
+	offset.y = 0.0
+	var radius: float = platform.shape.radius - 0.4
+	if offset.length() > radius or global_position.y < get_arena_surface_y() - 0.05:
+		var safe := offset.limit_length(radius)
+		global_position = Vector3(center.x + safe.x, maxf(global_position.y, get_arena_surface_y()), center.z + safe.z)
+		velocity.y = maxf(velocity.y, 0.0)
+
+
 func receive_knockback(impulse: Vector3) -> void:
+	if round_over:
+		return
 	var multiplier := dead_knockback_multiplier if is_eliminated else 1.0
 	knockback_velocity += Vector3(impulse.x, 0.0, impulse.z) * multiplier
 	knockback_velocity = knockback_velocity.limit_length(18.0 if is_eliminated else 30.0)
