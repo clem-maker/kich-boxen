@@ -19,6 +19,7 @@ shader_parameter/emmision_strength = 0.0
 shader_parameter/wooble_speed = 12.0
 shader_parameter/wooble_size = 0.05
 shader_parameter/body_color = Color(1, 0, 0, 1)
+shader_parameter/is_dead = false
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g2els"]
 size = Vector3(1.4, 1.2, 0.7529297)

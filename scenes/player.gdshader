@@ -5,6 +5,7 @@ uniform float emmision_strength = 0;
 uniform float wooble_speed = 12;
 uniform float wooble_size = .05;
 uniform vec3 body_color : source_color;
+uniform bool is_dead;
 void vertex() {
 	VERTEX.y *= 1. +(wooble_size*sin(TIME*wooble_speed));
 }

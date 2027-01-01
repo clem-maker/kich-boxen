@@ -29,6 +29,9 @@ const BODY_PUSH_FORCE : float = 12.0
 @onready var camera_pivot : Node3D = $CameraPivot
 @onready var spring_arm : SpringArm3D = $CameraPivot/SpringArm3D
 @onready var carry : Node3D = $Carry
+@export_group("mesh")
+@onready var mesh: MeshInstance3D = $Visual/Idle/Skeleton3D/Quadsphere_001
+
 
 
 func _ready() -> void:
