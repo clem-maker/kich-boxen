@@ -2,17 +2,19 @@ class_name ArenaSword
 extends "res://scripts/physics_object.gd"
 
 # The GLB is centered on the rigid body. The blade points along local -Z.
-const GRIP := Vector3(0, 0, 0.39)
+@export var grip := Vector3(0, 0, 0.39)
+@export_range(-180, 180) var grip_roll := 0.0
+@export var head_hitbox: Shape3D
 const PALM := Vector3(0, 0.04, -0.035)
 const BLADE_CENTER := Vector3(0, 0, -0.15)
 
-@export_group("Sword physics")
+@export_group("Weapon physics")
 @export_range(1, 40) var max_speed := 24.0
 @export_range(1, 50) var max_spin := 26.0
 @export_range(0, 30) var throw_spin := 19.0
 @export_range(0, 10) var drop_spin := 4.0
 @export_range(0, 10) var bounce_spin := 3.0
-@export_group("Sword combat")
+@export_group("Weapon combat")
 @export var swing_force := 16.0
 @export var swing_lift := 4.5
 @export_range(0.08, 0.35) var hit_radius := 0.17
@@ -41,7 +43,8 @@ func follow_hand(hand: BoneAttachment3D) -> void:
 	# Strip the character's 10x import scale before applying offsets in meters.
 	var pose := hand.global_transform.orthonormalized()
 	var grip_basis := pose.basis * Basis.looking_at(Vector3(-0.88, 0.47, 0), Vector3.BACK)
-	global_transform = Transform3D(grip_basis, pose * PALM - grip_basis * GRIP)
+	grip_basis = grip_basis.rotated(grip_basis.z, deg_to_rad(grip_roll))
+	global_transform = Transform3D(grip_basis, pose * PALM - grip_basis * grip)
 
 
 func prepare_release(player: CharacterBody3D, forward: Vector3, thrown: bool) -> void:
@@ -66,12 +69,13 @@ func sweep(previous: Transform3D, wielder: CharacterBody3D) -> void:
 	var travel := previous.origin.distance_to(current.origin) + turn * 0.55
 	var samples := maxi(1, ceili(travel / hit_radius))
 	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = blade
+	query.shape = head_hitbox if head_hitbox else blade
+	var alignment := Basis.IDENTITY if head_hitbox else Basis(Vector3.RIGHT, PI / 2)
 	query.collision_mask = 3
 	query.exclude = [wielder.get_rid(), get_rid()]
 	var space := get_world_3d().direct_space_state
 	for i in range(1, samples + 1):
 		var pose := previous.interpolate_with(current, float(i) / samples)
-		query.transform = pose * Transform3D(Basis(Vector3.RIGHT, PI / 2), BLADE_CENTER)
+		query.transform = pose * Transform3D(alignment, BLADE_CENTER)
 		for result in space.intersect_shape(query):
 			wielder.strike(result.collider, swing_force, swing_lift)

@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/blender modelle/objects/BowlingBall_LOD.obj" id="1_mesh"]
+[ext_resource type="Script" path="res://scripts/ball.gd" id="2_ball"]
+
+[sub_resource type="PhysicsMaterial" id="Resin"]
+bounce = 0.18
+friction = 0.42
+
+[sub_resource type="SphereShape3D" id="Sphere"]
+radius = 0.27
+
+[node name="BowlingBall" type="RigidBody3D"]
+mass = 5.5
+collision_mask = 3
+physics_material_override = SubResource("Resin")
+continuous_cd = true
+angular_damp = 0.55
+script = ExtResource("2_ball")
+impact_force = 2.1
+upward_force = 4.0
+maximum_knockback = 24.0
+throw_force = 68.0
+speed_limit = 17.0
+
+[node name="Model" type="MeshInstance3D" parent="."]
+mesh = ExtResource("1_mesh")
+scale = Vector3(0.27, 0.27, 0.27)
+
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Sphere")

@@ -10,6 +10,10 @@
 
 [ext_resource type="PackedScene" path="res://scenes/chair.tscn" id="8_chair"]
 
+[ext_resource type="PackedScene" path="res://scenes/frying_pan.tscn" id="9_pan"]
+[ext_resource type="PackedScene" path="res://scenes/basketball.tscn" id="10_ball"]
+[ext_resource type="PackedScene" path="res://scenes/bowling_ball.tscn" id="11_bowling"]
+
 [sub_resource type="BoxShape3D" id="SwordShape"]
 size = Vector3(0.15, 0.1, 1.1)
 
@@ -77,3 +81,12 @@ position = Vector3(0, 0, 0.05)
 
 [node name="Chair" parent="." instance=ExtResource("8_chair")]
 position = Vector3(3, 0.86, 0)
+
+[node name="FryingPan" parent="." instance=ExtResource("9_pan")]
+position = Vector3(-3, 0.32, 0)
+
+[node name="Basketball" parent="." instance=ExtResource("10_ball")]
+position = Vector3(3, 0.5, -3)
+
+[node name="BowlingBall" parent="." instance=ExtResource("11_bowling")]
+position = Vector3(-3, 0.53, -3)

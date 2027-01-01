@@ -1,7 +1,7 @@
 class_name PlayerCarry
 extends Node3D
 
-const ChairScript := preload("res://scripts/chair.gd")
+
 const THROW_UPWARD_FORCE : float = 3.0
 const MAX_PICKUP_MASS : float = 20.0
 
@@ -41,7 +41,7 @@ func _sync_sword() -> void:
 
 func _physics_process(_delta: float) -> void:
 	if is_holding() and not has_sword():
-		if held_object is ChairScript:
+		if held_object.has_method("toss"):
 			held_object.global_transform = player.visual.global_transform.translated_local(Vector3(0, 1.05, 1.2))
 		else:
 			held_object.global_transform = hold_point.global_transform
@@ -98,7 +98,7 @@ func drop_object(thrown := false) -> void:
 	body.linear_velocity = player.velocity
 	if body is ArenaSword:
 		body.spin_on_release(forward, thrown)
-	if thrown and body is ChairScript:
+	if thrown and body.has_method("toss"):
 		body.toss(forward, THROW_UPWARD_FORCE)
 	elif thrown:
 		body.apply_central_impulse(forward * throw_force + Vector3.UP * THROW_UPWARD_FORCE)
