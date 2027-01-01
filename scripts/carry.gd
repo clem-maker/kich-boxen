@@ -19,7 +19,7 @@ var saved_mask : int
 
 func _ready() -> void:
 	# BoneAttachment3D updates after the animation has been applied.
-	hand.get_parent().skeleton_updated.connect(_sync_sword)
+	hand.get_parent().skeleton_updated.connect(_sync_weapon)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -34,13 +34,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		throw_object()
 
 
-func _sync_sword() -> void:
-	if has_sword():
+func _sync_weapon() -> void:
+	if has_gun():
+		held_object.follow_hand(hand, player)
+	elif has_sword():
 		held_object.follow_hand(hand)
 
 
 func _physics_process(_delta: float) -> void:
-	if is_holding() and not has_sword():
+	if is_holding() and not has_sword() and not has_gun():
 		if held_object.has_method("toss"):
 			held_object.global_transform = player.visual.global_transform.translated_local(Vector3(0, 1.05, 1.2))
 		else:
@@ -49,6 +51,10 @@ func _physics_process(_delta: float) -> void:
 
 func is_holding() -> bool:
 	return is_instance_valid(held_object)
+
+
+func has_gun() -> bool:
+	return is_holding() and held_object.has_method("fire")
 
 
 func has_sword() -> bool:
@@ -76,7 +82,7 @@ func pick_up_nearest() -> void:
 	nearest.freeze = true
 	nearest.collision_layer = 0
 	nearest.collision_mask = 0
-	_sync_sword()
+	_sync_weapon()
 
 
 # Also connected to the player's eliminated signal.
@@ -84,6 +90,8 @@ func drop_object(thrown := false) -> void:
 	if not is_holding():
 		return
 	var body := held_object
+	if has_gun():
+		body.release_hand()
 	held_object = null
 	var forward := hold_point.global_position - player.global_position
 	forward.y = 0.0

@@ -139,7 +139,7 @@ func walk(direction: Vector3, delta: float) -> void:
 		var target_rotation := atan2(direction.x, direction.z)
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_rotation, minf(ROTATION_SPEED * delta, 1.0))
 	var clip := &"moves/walk" if moving else IDLE
-	if carry.has_sword():
+	if carry.has_sword() or carry.has_gun():
 		clip = &"moves/sword_walk" if moving else &"moves/sword_idle"
 	if animation_player.current_animation != clip:
 		animation_player.play(clip, 0.15)
@@ -166,6 +166,9 @@ func is_attacking() -> bool:
 
 func attack() -> void:
 	if round_over or is_eliminated or is_attacking():
+		return
+	if carry.has_gun():
+		carry.held_object.fire()
 		return
 	hits.clear()
 	if carry.has_sword():

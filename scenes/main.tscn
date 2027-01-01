@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" uid="uid://be0s2d3cgi8s1" path="res://scenes/player.tscn" id="3_sugp2"]
 [ext_resource type="PackedScene" uid="uid://cqqmxqb4lou1o" path="res://scenes/object.tscn" id="4_jyhfs"]
 
+[ext_resource type="Script" path="res://scripts/main.gd" id="5_main"]
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_h2yge"]
 
 [sub_resource type="Sky" id="Sky_0xm2m"]
@@ -19,6 +21,7 @@ adjustment_enabled = true
 adjustment_saturation = 1.1
 
 [node name="main" type="Node3D" unique_id=743044976]
+script = ExtResource("5_main")
 
 [node name="ground" parent="." unique_id=1315589238 instance=ExtResource("1_o5qli")]
 
@@ -34,10 +37,12 @@ sky_mode = 1
 
 [node name="Charakter_clemens" parent="." unique_id=1414974444 node_paths=PackedStringArray("player_adrian") instance=ExtResource("2_0wfyh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+player_name = "Clemens"
 SPEED = 120.0
 player_adrian = NodePath("../player_adrian")
 
 [node name="player_adrian" parent="." unique_id=2088715150 instance=ExtResource("3_sugp2")]
+player_name = "Adrian"
 ghost_jump_force = 30.0
 
 [node name="object" parent="." unique_id=1873309459 instance=ExtResource("4_jyhfs")]
