@@ -5,6 +5,13 @@
 [ext_resource type="PackedScene" uid="uid://be0s2d3cgi8s1" path="res://scenes/player.tscn" id="3_sugp2"]
 [ext_resource type="PackedScene" uid="uid://cqqmxqb4lou1o" path="res://scenes/object.tscn" id="4_jyhfs"]
 
+[sub_resource type="Gradient" id="Gradient_jyhfs"]
+offsets = PackedFloat32Array(0, 0.88135594)
+colors = PackedColorArray(0, 0, 0, 1, 1, 0.8235294, 0.8039216, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_607jx"]
+gradient = SubResource("Gradient_jyhfs")
+
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_h2yge"]
 
 [sub_resource type="Sky" id="Sky_0xm2m"]
@@ -15,8 +22,16 @@ background_mode = 2
 sky = SubResource("Sky_0xm2m")
 tonemap_mode = 2
 tonemap_agx_white = 2.0
+fog_light_color = Color(0.8666667, 0.72156864, 0.7176471, 1)
+fog_light_energy = 0.2
+fog_density = 0.003
+fog_sky_affect = 0.0
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.005
+volumetric_fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_saturation = 1.1
+adjustment_color_correction = SubResource("GradientTexture1D_607jx")
 
 [node name="main" type="Node3D" unique_id=743044976]
 
