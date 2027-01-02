@@ -39,7 +39,7 @@ func _spawn(value: int, champion: NodePath) -> void:
 	rng.seed = value
 	var angle := rng.randf_range(0, TAU)
 	var sector := TAU / ITEMS.size()
-	var radius: float = $ground.current_radius
+	var radius: float = $ground.ground_mesh.scale.x
 	var surface: float = $player_adrian.get_arena_surface_y()
 	# Separate angular sectors, leaving the center, crate and rim clear.
 	for key in ITEMS:
