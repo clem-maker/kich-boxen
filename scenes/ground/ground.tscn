@@ -1,9 +1,9 @@
 [gd_scene format=4 uid="uid://cpjtloqh78nyw"]
 
-[ext_resource type="Script" uid="uid://qevqar44f83p" path="res://scenes/ground/ground.gd" id="1_au3k8"]
+[ext_resource type="Script" uid="uid://qevqar44f83p" path="res://scripts/ground.gd" id="1_au3k8"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_mtdll"]
-height = 0.5
+height = 1.0
 radius = 20.0
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ttrf5"]
@@ -69,7 +69,7 @@ _surfaces = [{
 blend_shape_mode = 0
 shadow_mesh = SubResource("ArrayMesh_apw4y")
 
-[node name="Arena" type="StaticBody3D" unique_id=1315589238 node_paths=PackedStringArray("ground_mesh", "ground_collisionshape") groups=["arena"]]
+[node name="ground" type="StaticBody3D" unique_id=1315589238 node_paths=PackedStringArray("ground_mesh", "ground_collisionshape") groups=["arena"]]
 script = ExtResource("1_au3k8")
 shrink_duration = 80.0
 ground_mesh = NodePath("ground_mesh")

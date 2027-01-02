@@ -32,7 +32,7 @@ var knockback_velocity := Vector3.ZERO
 
 @onready var player_collision: CollisionShape3D = $CollisionShape3D
 @onready var arena := get_tree().get_first_node_in_group("arena") as StaticBody3D
-@onready var platform := arena.get_node("CollisionShape3D") as CollisionShape3D if arena else null
+@onready var platform := arena.get_node("ground_collisionshape") as CollisionShape3D if arena else null
 
 
 func _ready() -> void:
@@ -177,8 +177,8 @@ func bounce_in_void(surface: float, gravity: float) -> void:
 	var offset := global_position - center
 	offset.y = 0.0
 	var radius: float = platform.shape.radius * platform.global_basis.x.length() if platform else 15.0
-	var wall: float = (arena.start_radius if arena else radius) + 5.0
-	if offset.length() > wall:
+	var wall: Vector3 = (arena.start_radius if arena else radius) + 5.0
+	if offset.length() > wall.x:
 		var normal := offset.normalized()
 		offset = normal * wall
 		global_position.x = center.x + offset.x
