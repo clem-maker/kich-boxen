@@ -83,8 +83,6 @@ func _physics_process(delta: float) -> void:
 			exit_delay -= delta
 			if exit_delay <= 0:
 				linear_velocity = exit_velocity + Vector3.UP * linear_velocity.y
-		if global_position.y < -8:
-			queue_free()
 		return
 	if not is_instance_valid(holder):
 		return

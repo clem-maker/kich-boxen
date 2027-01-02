@@ -1,5 +1,7 @@
 extends StaticBody3D
 
+signal shrink_finished
+
 #region export variables
 @export_group("shrink values")
 @export_subgroup("size_values")
@@ -40,6 +42,7 @@ func _physics_process(delta: float) -> void:
 	_resize(start_size.lerp(end_size, progress))
 	if progress >= 1.0:
 		set_physics_process(false)
+		shrink_finished.emit()
 
 
 func _resize(size: Vector3) -> void:
