@@ -7,12 +7,20 @@ extends RigidBody3D
 @export var upward_force: float = 3.0
 @export var hit_cooldown: float = 0.5
 @export var maximum_knockback: float = 20.0
+@export var despawn_y := -8.0
 
 var previous_velocity: Vector3 = Vector3.ZERO
 var hit_timers: Dictionary = {}
 
 
 func _ready() -> void:
+
+	# Jolt can leave a body asleep when the static cylinder shrinks beneath it.
+	# Keep contacts live until the last resize has been simulated.
+	var arena := get_tree().get_first_node_in_group("arena")
+	if can_sleep and arena and arena.is_physics_processing():
+		can_sleep = false
+		arena.shrink_finished.connect(_allow_sleep, CONNECT_ONE_SHOT)
 
 	contact_monitor = true
 	max_contacts_reported = 8
@@ -21,7 +29,15 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 
+func _allow_sleep() -> void:
+	can_sleep = true
+
+
 func _physics_process(delta: float) -> void:
+
+	if not freeze and global_position.y < despawn_y:
+		queue_free()
+		return
 
 	previous_velocity = linear_velocity
 
