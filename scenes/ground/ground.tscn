@@ -71,6 +71,7 @@ shadow_mesh = SubResource("ArrayMesh_apw4y")
 
 [node name="Arena" type="StaticBody3D" unique_id=1315589238 node_paths=PackedStringArray("ground_mesh", "ground_collisionshape") groups=["arena"]]
 script = ExtResource("1_au3k8")
+shrink_duration = 80.0
 ground_mesh = NodePath("ground_mesh")
 ground_collisionshape = NodePath("ground_collisionshape")
 
