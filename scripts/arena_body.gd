@@ -1,4 +1,4 @@
-extends CharacterBody3D
+extends Node3D
 
 signal eliminated
 signal round_won
