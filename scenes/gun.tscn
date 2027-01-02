@@ -3,6 +3,24 @@
 [ext_resource type="ArrayMesh" path="res://assets/blender modelle/objects/Gun.obj" id="1"]
 [ext_resource type="Script" path="res://scripts/gun.gd" id="2"]
 
+[sub_resource type="StandardMaterial3D" id="Grip"]
+resource_name = "Material.001 - Grip"
+albedo_color = Color(0.12, 0.116, 0.112, 1)
+metallic = 0.74
+roughness = 0.395
+
+[sub_resource type="StandardMaterial3D" id="Frame"]
+resource_name = "Material.002 - Black frame"
+albedo_color = Color(0.045, 0.047, 0.052, 1)
+metallic = 1.0
+roughness = 0.186
+
+[sub_resource type="StandardMaterial3D" id="Slide"]
+resource_name = "Material.003 - Slide"
+albedo_color = Color(0.209, 0.21, 0.215, 1)
+metallic = 0.405
+roughness = 0.095
+
 [sub_resource type="PhysicsMaterial" id="Metal"]
 bounce = 0.27
 friction = 0.46
@@ -31,6 +49,9 @@ maximum_knockback = 14.0
 
 [node name="Model" type="MeshInstance3D" parent="."]
 mesh = ExtResource("1")
+surface_material_override/0 = SubResource("Grip")
+surface_material_override/1 = SubResource("Frame")
+surface_material_override/2 = SubResource("Slide")
 scale = Vector3(0.15, 0.15, 0.15)
 position = Vector3(0, -0.3, 0)
 

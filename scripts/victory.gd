@@ -1,13 +1,15 @@
 extends Node3D
 
 signal ceremony_finished
-const DURATION := 30.0
-const LAND := 5.2
+const BUTTON_FALLBACK := 10.0
+const BUTTON_AFTER_LANDING := 2.0
+enum Coronation { FIRST, DEFENSE, TRANSFER }
+const POP_DURATION := 0.8
 const GOLD := Color("ffbf24")
 const INK := Color("251838")
 
-const BUTTON_TIME := LAND + 1.2
 var next_button: Button
+var button_timer: Timer
 var button_tween: Tween
 var finished := false
 @export var pedestal_model: PackedScene
@@ -19,10 +21,16 @@ var center: Vector3
 var pedestal: Node3D
 var crown: Node3D
 var anchor: Node3D
-var camera: Camera3D
 var attached := false
 var started := false
 var launch: Vector3
+var coronation := Coronation.FIRST
+var takeoff_time := 2.2
+var landing_time := 5.2
+var departed := false
+var launch_basis: Basis
+var launch_scale: Vector3
+var pop_top: Vector3
 
 
 func _ready() -> void:
@@ -35,6 +43,22 @@ func _ready() -> void:
 func _watch(body: Node) -> void:
 	if body.has_signal("round_won") and is_ancestor_of(body):
 		body.round_won.connect(_declare.bind(body))
+
+
+func _make_crown(parent: Node3D) -> void:
+	crown = crown_model.instantiate() if crown_model else _diadem()
+	crown.name = "ChampionCrown"
+	parent.add_child(crown)
+
+
+func _restore_champion(path: NodePath) -> void:
+	# The host sends this together with the round layout, including for new peers.
+	get_node("/root/Global").champion_path = path
+	if path.is_empty():
+		return
+	var champion := get_node_or_null(path) as CharacterBody3D
+	if champion and champion.is_in_group("players"):
+		_make_crown(_head_anchor(champion))
 
 
 func _declare(body: CharacterBody3D) -> void:
@@ -51,8 +75,13 @@ func _begin(path: NodePath) -> void:
 	if started:
 		return
 	winner = get_node(path)
+	# This reliable authority RPC runs on every peer. Keep the existing crown
+	# on the previous head until takeoff, even during the elimination tumble.
+	get_node("/root/Global").champion_path = path
 	started = true
+	_prepare_next_game()
 	$ground.set_physics_process(false)
+	$SpectatorCamera.begin_ceremony()
 	for body in get_tree().get_nodes_in_group("players"):
 		if is_ancestor_of(body):
 			body.end_round(body == winner)
@@ -69,22 +98,27 @@ func _begin(path: NodePath) -> void:
 		winner.global_position.x = center.x - 1.4
 		winner.global_position.z = center.z
 	pedestal = pedestal_model.instantiate() if pedestal_model else _podium()
-	crown = crown_model.instantiate() if crown_model else _diadem()
 	add_child(pedestal)
-	add_child(crown)
-	anchor = _head_anchor()
-	camera = Camera3D.new()
-	camera.fov = 49
-	add_child(camera)
-	camera.make_current()
+	if not is_instance_valid(crown):
+		_make_crown(self)
+		anchor = _head_anchor(winner)
+	elif winner.is_ancestor_of(crown):
+		coronation = Coronation.DEFENSE
+		anchor = crown.get_parent()
+		takeoff_time = 1.35
+		landing_time = 2.65
+	else:
+		coronation = Coronation.TRANSFER
+		anchor = _head_anchor(winner)
+		takeoff_time = 1.6
 	_banner(winner.player_name if winner.player_name else winner.name)
 	launch = center + Vector3.UP * 1.65
 	_process(0.0)
 	set_process(true)
 
 
-func _head_anchor() -> Node3D:
-	var skeleton := winner.find_child("Skeleton3D", true, false) as Skeleton3D
+func _head_anchor(player: CharacterBody3D) -> Node3D:
+	var skeleton := player.find_child("Skeleton3D", true, false) as Skeleton3D
 	var socket := Node3D.new()
 	socket.name = "CrownSocket"
 	if skeleton and skeleton.find_bone("mixamorig_Head") >= 0:
@@ -96,25 +130,45 @@ func _head_anchor() -> Node3D:
 		socket.scale = Vector3.ONE * unit
 		socket.position = Vector3(0, 0.16, 0) * unit
 	else:
-		winner.add_child(socket)
-		socket.position.y = winner.player_collision.shape.height - 0.065
+		# Clemens tumbles by rotating the mesh independently of the capsule.
+		var model := player.get_node_or_null("Charakter1Hair") as MeshInstance3D
+		var head_pos: Vector3 = Vector3.UP * (player.player_collision.shape.height - 0.065)
+		if model:
+			model.add_child(socket)
+			socket.position = model.to_local(player.to_global(head_pos))
+		else:
+			player.add_child(socket)
+			socket.position = head_pos
 		socket.scale = Vector3.ONE * 0.82
 	return socket
 
 
+func _transfer(t: float) -> void:
+	if not departed:
+		departed = true
+		crown.reparent(self, true)
+		launch = crown.global_position
+		launch_basis = crown.global_basis.orthonormalized()
+		launch_scale = crown.global_basis.get_scale()
+		# The previous champion can already be several metres below the disk.
+		pop_top = launch
+		pop_top.y = maxf(launch.y + 2.1, center.y + 2.6)
+
+	var pop := smoothstep(0.0, POP_DURATION, t)
+	var travel := smoothstep(POP_DURATION, landing_time - takeoff_time, t)
+	var end := anchor.global_position
+	var side := (end - pop_top).cross(Vector3.UP).normalized()
+	var arc := Vector3.UP * 3.2 + side * 1.15
+	crown.global_position = launch.lerp(pop_top, pop).lerp(end, travel) + arc * sin(PI * travel)
+	var spin := Basis.from_euler(Vector3(TAU * 2 * travel, TAU * (pop + 3 * travel), 0.48 * sin(TAU * 3 * travel)))
+	var tilt := launch_basis.slerp(Basis.IDENTITY, pop)
+	var settle := smoothstep(0.75, 1.0, travel)
+	crown.global_basis = (spin * tilt).slerp(anchor.global_basis.orthonormalized(), settle)
+	crown.scale = launch_scale.lerp(anchor.global_basis.get_scale(), travel)
+
+
 func _process(delta: float) -> void:
 	elapsed += delta
-	if elapsed >= DURATION - 0.000001:
-		set_process(false)
-		if multiplayer.is_server():
-			get_node("/root/Global").next_game()
-		return
-	if elapsed >= BUTTON_TIME and not next_button.visible:
-		next_button.show()
-		if multiplayer.is_server():
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		next_button.scale = Vector2.ONE * 0.8
-		_scale_button(1.0, 0.24)
 
 	if not is_instance_valid(winner):
 		return
@@ -123,12 +177,22 @@ func _process(delta: float) -> void:
 	var sink := smoothstep(3.2, 4.2, elapsed)
 	pedestal.global_position = center + Vector3.UP * (pow(rise - 1, 3) + 1.9 * rise * pow(1 - rise, 2) - sink) * 1.15
 	pedestal.visible = elapsed < 4.2
-	if elapsed < 2.2:
+	if elapsed < takeoff_time:
+		if coronation != Coronation.FIRST:
+			return
 		crown.global_position = pedestal.global_position + Vector3.UP * (1.42 + 0.23 * rise + 0.09 * sin(elapsed * TAU / 1.1))
-		crown.rotation.y = TAU * elapsed / 2.2
-	elif elapsed < LAND:
-		var t := (elapsed - 2.2) / (LAND - 2.2)
+		crown.rotation.y = TAU * elapsed / takeoff_time
+	elif elapsed < landing_time:
+		var t := (elapsed - takeoff_time) / (landing_time - takeoff_time)
 		var u := smoothstep(0, 1, t)
+		if coronation == Coronation.DEFENSE:
+			# Stay relative to the moving winner throughout the little hop.
+			crown.position.y = 1.15 * sin(PI * t)
+			crown.rotation = Vector3(0, TAU * 2 * u, 0.4 * sin(TAU * 2 * u))
+			return
+		if coronation == Coronation.TRANSFER:
+			_transfer(elapsed - takeoff_time)
+			return
 		var target := anchor.global_position
 		var forward := (target - launch).slide(Vector3.UP).normalized()
 		if forward.is_zero_approx():
@@ -143,33 +207,22 @@ func _process(delta: float) -> void:
 	else:
 		if not attached:
 			attached = true
-			crown.reparent(anchor, false)
+			if crown.get_parent() != anchor:
+				crown.reparent(anchor, false)
 			crown.transform = Transform3D.IDENTITY
+			if crown.get_parent() == anchor and button_timer.time_left > BUTTON_AFTER_LANDING:
+				button_timer.start(BUTTON_AFTER_LANDING)
 			_shower(winner, GOLD, 42, true)
 			for color in [Color("de3052"), Color("26bddd"), GOLD]:
 				_shower(winner, color, 24, false)
-		var age := elapsed - LAND
+		var age := elapsed - landing_time
 		crown.position.y = 0.32 * absf(sin(age * 11)) * exp(-3.1 * age)
 		crown.rotation.z = 0.32 * sin(age * 15) * exp(-3.6 * age)
-
-	# Follow the flight, then frame the winner even when the local player lost.
-	var focus := crown.global_position.lerp(winner.global_position + Vector3.UP * 0.95, smoothstep(4.3, 5.9, elapsed))
-	focus.y -= 0.28 * (1.0 - smoothstep(3.9, 5.9, elapsed))
-	var arc_framing := sin(PI * clampf((elapsed - 2.2) / (LAND - 2.2), 0, 1))
-	focus.y -= arc_framing * 0.7
-	var angle := 0.55 * cos(elapsed * 0.65)
-	camera.global_position = focus + Vector3(0, 1.1, 4.15 + arc_framing * 2.0).rotated(Vector3.UP, angle)
-	camera.look_at(focus)
-	if elapsed >= 7.0 and camera.current:
-		var own_camera := winner.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
-		if own_camera and winner.is_multiplayer_authority():
-			own_camera.make_current()
 
 
 func _banner(display_name: String) -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	_add_next_button(layer)
 	var stack := VBoxContainer.new()
 	layer.add_child(stack)
 	stack.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
@@ -195,10 +248,30 @@ func finish_ceremony() -> void:
 	finished = true
 	set_process(false)
 	next_button.disabled = true
+	next_button.hide()
 	ceremony_finished.emit()
 
 
-func _add_next_button(layer: CanvasLayer) -> void:
+func _show_next_game() -> void:
+	if finished:
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	next_button.show()
+	next_button.scale = Vector2.ONE * 0.8
+	_scale_button(1.0, 0.24)
+
+
+func _prepare_next_game() -> void:
+	# Keep the round controls independent of the animation and player HUDs.
+	var layer := CanvasLayer.new()
+	layer.name = "NextGameUI"
+	layer.layer = 100
+	add_child(layer)
+	button_timer = Timer.new()
+	button_timer.one_shot = true
+	layer.add_child(button_timer)
+	button_timer.timeout.connect(_show_next_game)
+	button_timer.start(BUTTON_FALLBACK)
 	next_button = Button.new()
 	layer.add_child(next_button)
 	next_button.hide()
@@ -217,11 +290,7 @@ func _add_next_button(layer: CanvasLayer) -> void:
 		var font_key: String = "font_color" if state == "normal" else "font_" + state + "_color"
 		next_button.add_theme_color_override(font_key, INK)
 	next_button.size = Vector2(330, 90)
-	next_button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	next_button.offset_left = -165
-	next_button.offset_right = 165
-	next_button.offset_top = -158
-	next_button.offset_bottom = -68
+	next_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	next_button.pivot_offset = next_button.size / 2
 	if not multiplayer.is_server():
 		next_button.disabled = true

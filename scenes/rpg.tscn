@@ -4,6 +4,29 @@
 [ext_resource type="Script" path="res://scripts/rpg.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/rocket.tscn" id="3"]
 
+[sub_resource type="StandardMaterial3D" id="Black"]
+resource_name = "black"
+albedo_color = Color(0.084, 0.087, 0.094, 1)
+metallic = 0.332
+roughness = 0.236
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+resource_name = "brown"
+albedo_color = Color(0.405, 0.16, 0.008, 1)
+metallic = 0.377
+roughness = 0.73
+
+[sub_resource type="StandardMaterial3D" id="Green"]
+resource_name = "dark_green"
+albedo_color = Color(0.085, 0.228, 0.049, 1)
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="Silver"]
+resource_name = "silber"
+albedo_color = Color(0.563, 0.563, 0.563, 1)
+metallic = 0.318
+roughness = 0.09
+
 [sub_resource type="PhysicsMaterial" id="Metal"]
 bounce = 0.25
 friction = 0.55
@@ -31,6 +54,10 @@ maximum_knockback = 15.0
 
 [node name="Model" type="MeshInstance3D" parent="."]
 mesh = ExtResource("1")
+surface_material_override/0 = SubResource("Black")
+surface_material_override/1 = SubResource("Wood")
+surface_material_override/2 = SubResource("Green")
+surface_material_override/3 = SubResource("Silver")
 scale = Vector3(0.39, 0.39, 0.39)
 position = Vector3(0, -0.25, 0)
 

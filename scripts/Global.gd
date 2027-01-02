@@ -3,6 +3,8 @@ extends Node
 # This autoload survives the scene change and keeps the existing network session.
 var restarting := false
 var pending: Array[int] = []
+# Scene-relative player identity only. Nodes belong to the current round.
+var champion_path: NodePath
 
 
 func _ready() -> void:

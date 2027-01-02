@@ -80,9 +80,6 @@ func activate_ghost() -> void:
 		1.0 if randf() > 0.5 else -1.0
 	)
 
-	print("FLOPPY DEAD BODY ACTIVATED")
-
-
 # =========================
 # UPDATE DEAD BODY
 # =========================
@@ -90,6 +87,12 @@ func activate_ghost() -> void:
 func _process(delta: float) -> void:
 
 	if not ghost_active:
+		return
+
+	if player.death_time < player.DEATH_DURATION:
+		rotation.x = original_rotation.x + player.death_roll()
+		_anchor_hips()
+		previous_velocity = player.velocity
 		return
 
 	elapsed_time += delta
@@ -191,7 +194,7 @@ func _process(delta: float) -> void:
 	)
 
 	# Anchor the pose at the capsule center in world space, including model scale.
-	global_position = player.player_collision.global_position - global_basis * get_bone_global_pose(hips).origin
+	_anchor_hips()
 
 	# =========================
 	# LOOSE LIMBS
@@ -285,3 +288,7 @@ func _process(delta: float) -> void:
 			i,
 			(base_rotation * current_offset).normalized()
 		)
+
+
+func _anchor_hips() -> void:
+	global_position = player.player_collision.global_position - global_basis * get_bone_global_pose(hips).origin
