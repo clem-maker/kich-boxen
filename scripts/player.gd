@@ -153,6 +153,11 @@ func _physics_process(delta: float) -> void:
 			update_attack()
 
 
+func refill_dash() -> void:
+	dash_charges = DASH_CHARGES
+	recharge_time = 0.0
+
+
 func _dash_velocity(direction: Vector3, delta: float) -> Vector3:
 	if round_over:
 		return Vector3.ZERO
@@ -188,7 +193,7 @@ func walk(direction: Vector3, delta: float) -> void:
 	if is_attacking():
 		movement_velocity = Vector3.ZERO
 		return
-	movement_velocity = movement_velocity.move_toward(direction * walk_speed, ACCELERATION * delta)
+	movement_velocity = movement_velocity.move_toward(direction * walk_speed * powers.speed_factor(), ACCELERATION * delta)
 	var moving := not direction.is_zero_approx()
 	if moving:
 		var target_rotation := atan2(direction.x, direction.z)

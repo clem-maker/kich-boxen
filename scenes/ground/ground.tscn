@@ -1,6 +1,6 @@
 [gd_scene format=4 uid="uid://cpjtloqh78nyw"]
 
-[ext_resource type="Script" uid="uid://qevqar44f83p" path="res://scenes/ground/ground.gd" id="1_au3k8"]
+[ext_resource type="Script" path="res://scenes/ground/ground.gd" id="1_au3k8"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_mtdll"]
 height = 0.5

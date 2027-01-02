@@ -14,9 +14,35 @@ extends StaticBody3D
 
 #endregion
 
+var start_radius: float
+var current_radius: float:
+	get: return cylinder.radius * ground_collisionshape.global_basis.x.length()
+var surface_y: float:
+	get: return ground_collisionshape.global_position.y + cylinder.height * ground_collisionshape.global_basis.y.length() * 0.5
+
+var cylinder: CylinderShape3D
+var elapsed := 0.0
+var mesh_size: Vector3
+
 
 func _ready() -> void:
-	ground_mesh.scale = start_size
-	var shrink_ground : Tween = create_tween()
-	shrink_ground.tween_property(ground_mesh,"scale",end_size,shrink_duration)
-	shrink_ground.set_ease(Tween.EASE_OUT)
+	mesh_size = ground_mesh.get_aabb().size
+	cylinder = ground_collisionshape.shape.duplicate() as CylinderShape3D
+	ground_collisionshape.shape = cylinder
+	_resize(start_size)
+	start_radius = current_radius
+
+
+func _physics_process(delta: float) -> void:
+	# The victory sequence stops this physics callback, including the visual shrink.
+	elapsed += delta
+	var progress := clampf(elapsed / maxf(shrink_duration, 0.001), 0.0, 1.0)
+	_resize(start_size.lerp(end_size, progress))
+	if progress >= 1.0:
+		set_physics_process(false)
+
+
+func _resize(size: Vector3) -> void:
+	ground_mesh.scale = size
+	cylinder.radius = mesh_size.x * size.x * 0.5
+	cylinder.height = mesh_size.y * size.y

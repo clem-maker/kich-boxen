@@ -39,7 +39,7 @@ func _physics_process(delta: float) -> void:
 	direction = (player_adrian.global_position - global_position).slide(Vector3.UP)
 	if not direction.is_zero_approx():
 		look_at(global_position + direction)
-	var chase: Vector3 = direction.normalized() * SPEED * delta
+	var chase: Vector3 = direction.normalized() * SPEED * delta * powers.speed_factor()
 	chase.y = velocity.y + get_gravity().y * delta
 	velocity = chase + knockback_velocity
 	move_and_slide()

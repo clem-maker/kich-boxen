@@ -29,20 +29,21 @@ var returning_from_void := false
 var death_time := 0.0
 var movement_velocity := Vector3.ZERO
 var knockback_velocity := Vector3.ZERO
+var powers := preload("res://scripts/power_effects.gd").new()
 
 @onready var player_collision: CollisionShape3D = $CollisionShape3D
 @onready var arena := get_tree().get_first_node_in_group("arena") as StaticBody3D
-@onready var platform := arena.get_node("CollisionShape3D") as CollisionShape3D if arena else null
+@onready var platform: CollisionShape3D = arena.ground_collisionshape
 
 
 func _ready() -> void:
+	add_child(powers)
+	eliminated.connect(powers.clear)
 	add_to_group("players")
 
 
 func get_arena_surface_y() -> float:
-	if not platform:
-		return 0.5
-	return platform.global_position.y + platform.shape.height * platform.global_basis.y.length() * 0.5
+	return arena.surface_y
 
 
 func check_elimination() -> void:
@@ -77,12 +78,18 @@ func eliminate() -> void:
 	var survivors := get_tree().get_nodes_in_group("players").filter(
 		func(body): return not body.is_eliminated
 	)
-	if survivors.size() == 1 and not survivors[0].won_round:
-		survivors[0].won_round = true
-		survivors[0].round_won.emit()
+	if survivors.size() == 1:
+		survivors[0]._win_round()
+
+
+func _win_round() -> void:
+	if not won_round and not is_eliminated:
+		won_round = true
+		round_won.emit()
 
 
 func end_round(winner: bool) -> void:
+	powers.clear()
 	round_over = true
 	won_round = winner
 	knockback_velocity = Vector3.ZERO
@@ -95,7 +102,7 @@ func keep_winner_on_stage() -> void:
 	var center := platform.global_position
 	var offset := global_position - center
 	offset.y = 0.0
-	var radius: float = platform.shape.radius - 0.4
+	var radius: float = arena.current_radius - 0.4
 	if offset.length() > radius or global_position.y < get_arena_surface_y() - 0.05:
 		var safe := offset.limit_length(radius)
 		global_position = Vector3(center.x + safe.x, maxf(global_position.y, get_arena_surface_y()), center.z + safe.z)
@@ -106,6 +113,7 @@ func receive_knockback(impulse: Vector3, continuous_push := false) -> void:
 	if round_over and not (is_eliminated and continuous_push):
 		return
 	var multiplier := dead_knockback_multiplier if is_eliminated else 1.0
+	impulse *= powers.impact_factor()
 	var hit := Vector3(impulse.x, 0.0, impulse.z) * multiplier
 	# Hits can redirect momentum, but cannot stack beyond the stronger hit.
 	# Walking against a body still applies continuous pressure.
@@ -173,11 +181,11 @@ func move_eliminated(delta: float, direction: Vector3, jump: bool, gravity: floa
 
 
 func bounce_in_void(surface: float, gravity: float) -> void:
-	var center := platform.global_position if platform else Vector3.ZERO
+	var center := platform.global_position
 	var offset := global_position - center
 	offset.y = 0.0
-	var radius: float = platform.shape.radius * platform.global_basis.x.length() if platform else 15.0
-	var wall: float = (arena.start_radius if arena else radius) + 5.0
+	var radius: float = arena.current_radius
+	var wall: float = arena.start_radius + 5.0
 	if offset.length() > wall:
 		var normal := offset.normalized()
 		offset = normal * wall
