@@ -5,35 +5,32 @@
 [ext_resource type="PackedScene" uid="uid://be0s2d3cgi8s1" path="res://scenes/player.tscn" id="3_sugp2"]
 [ext_resource type="PackedScene" uid="uid://cqqmxqb4lou1o" path="res://scenes/object.tscn" id="4_jyhfs"]
 
-[sub_resource type="Gradient" id="Gradient_jyhfs"]
-offsets = PackedFloat32Array(0, 0.88135594)
-colors = PackedColorArray(0, 0, 0, 1, 1, 0.8235294, 0.8039216, 1)
+[ext_resource type="Script" uid="uid://oupw7nsevqfj" path="res://scripts/main.gd" id="5_main"]
+[ext_resource type="Script" path="res://scripts/round_camera.gd" id="7_camera"]
+[ext_resource type="Texture2D" uid="uid://y4iqcuf226dh" path="res://assets/sky/Sky_Day_BlueSky_Equirect.png" id="6_sky"]
 
-[sub_resource type="GradientTexture1D" id="GradientTexture1D_607jx"]
-gradient = SubResource("Gradient_jyhfs")
-
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_h2yge"]
+[sub_resource type="PanoramaSkyMaterial" id="DayPanorama"]
+panorama = ExtResource("6_sky")
 
 [sub_resource type="Sky" id="Sky_0xm2m"]
-sky_material = SubResource("ProceduralSkyMaterial_h2yge")
+sky_material = SubResource("DayPanorama")
+radiance_size = 2
+process_mode = 1
 
 [sub_resource type="Environment" id="Environment_ig7tw"]
 background_mode = 2
 sky = SubResource("Sky_0xm2m")
+ambient_light_source = 3
+ambient_light_color = Color(0.82, 0.89, 1, 1)
+ambient_light_sky_contribution = 0.58
+ambient_light_energy = 0.74
 tonemap_mode = 2
 tonemap_agx_white = 2.0
-fog_light_color = Color(0.8666667, 0.72156864, 0.7176471, 1)
-fog_light_energy = 0.2
-fog_density = 0.003
-fog_sky_affect = 0.0
-volumetric_fog_enabled = true
-volumetric_fog_density = 0.005
-volumetric_fog_sky_affect = 0.0
 adjustment_enabled = true
 adjustment_saturation = 1.1
-adjustment_color_correction = SubResource("GradientTexture1D_607jx")
 
 [node name="main" type="Node3D" unique_id=743044976]
+script = ExtResource("5_main")
 
 [node name="ground" parent="." unique_id=1315589238 instance=ExtResource("1_o5qli")]
 
@@ -44,17 +41,24 @@ environment = SubResource("Environment_ig7tw")
 transform = Transform3D(0.43301272, 0.17677653, -0.88388354, 0.24999996, 0.91855866, 0.30618614, 0.8660254, -0.35355335, 0.35355344, 0, 0, 0)
 light_color = Color(0.9411765, 1, 0.85882354, 1)
 shadow_enabled = true
-shadow_blur = 0.8
+shadow_blur = 1.15
+shadow_opacity = 0.78
+directional_shadow_max_distance = 42.0
 sky_mode = 1
 
 [node name="Charakter_clemens" parent="." unique_id=1414974444 node_paths=PackedStringArray("player_adrian") instance=ExtResource("2_0wfyh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+player_name = "Clemens"
 SPEED = 120.0
 player_adrian = NodePath("../player_adrian")
 
 [node name="player_adrian" parent="." unique_id=2088715150 instance=ExtResource("3_sugp2")]
+player_name = "Adrian"
 ghost_jump_force = 30.0
 
 [node name="object" parent="." unique_id=1873309459 instance=ExtResource("4_jyhfs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8955612, -4.875496)
 mass = 2.0
+
+[node name="SpectatorCamera" type="Camera3D" parent="."]
+script = ExtResource("7_camera")

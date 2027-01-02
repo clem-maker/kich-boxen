@@ -1,9 +1,11 @@
 extends "res://scripts/physics_object.gd"
 
 const Shot := preload("res://scripts/projectile.gd")
-const GRIP := Vector3(0, -0.14, -0.21)
 const PALM := Vector3(0, 0.04, -0.035)
 
+@export var grip := Vector3(0, -0.14, -0.21)
+@export var projectile_scene: PackedScene
+@export_range(1, 8) var capacity := 4
 @export_range(0.1, 2.0) var shot_interval := 0.36
 @export_range(4, 30) var shot_speed := 17.0
 @export var shot_force := 5.0
@@ -11,7 +13,8 @@ const PALM := Vector3(0, 0.04, -0.035)
 @export_range(1, 30) var aim_range := 18.0
 @export_range(30, 540, 5, "degrees") var turn_speed := 230.0
 
-var ammo := 4
+@onready var ammo := capacity
+@onready var laser := get_node_or_null("Muzzle/Laser") as MeshInstance3D
 var cooldown := 0.0
 var holder: CharacterBody3D
 var target: CharacterBody3D
@@ -27,17 +30,19 @@ func follow_hand(hand: BoneAttachment3D, player: CharacterBody3D) -> void:
 		aim = player.visual.global_basis.orthonormalized()
 	palm_position = hand.global_transform.orthonormalized() * PALM
 	_place_in_hand()
-	$Muzzle/Laser.visible = true
+	if laser:
+		laser.visible = true
 
 
 func _place_in_hand() -> void:
-	global_transform = Transform3D(aim, palm_position - aim * GRIP)
+	global_transform = Transform3D(aim, palm_position - aim * grip)
 
 
 func release_hand() -> void:
 	holder = null
 	target = null
-	$Muzzle/Laser.visible = false
+	if laser:
+		laser.visible = false
 
 
 func _ray(start: Vector3, end: Vector3) -> Dictionary:
@@ -91,7 +96,7 @@ func _physics_process(delta: float) -> void:
 		var horizontal := offset.slide(Vector3.UP)
 		if horizontal.length_squared() > 0.0001:
 			# The bore sits above the hand pivot. Compensate for that at close range.
-			var height: float = $Muzzle.position.y - GRIP.y
+			var height: float = $Muzzle.position.y - grip.y
 			var pitch := atan2(offset.y, horizontal.length()) - asin(clampf(height / offset.length(), 0, 1))
 			desired = Basis.looking_at(horizontal, Vector3.UP, true) * Basis(Vector3.RIGHT, -pitch)
 	# Limit angular speed while still compensating for small movements of the animated hand.
@@ -99,19 +104,21 @@ func _physics_process(delta: float) -> void:
 	var turn := deg_to_rad(turn_speed) * delta
 	aim = desired if angle <= turn else aim.slerp(desired, turn / angle).orthonormalized()
 	_place_in_hand()
+	if not laser:
+		return
 	var start: Vector3 = $Muzzle.global_position
 	var hit := _ray(start, start + aim.z * laser_range)
 	var length := start.distance_to(hit.get("position", start + aim.z * laser_range))
-	$Muzzle/Laser.scale.z = maxf(length, 0.001)
-	$Muzzle/Laser.position.z = length * 0.5
+	laser.scale.z = maxf(length, 0.001)
+	laser.position.z = length * 0.5
 
 
 func fire() -> void:
-	if ammo == 0 or cooldown > 0 or not is_instance_valid(holder) or holder.round_over or holder.is_eliminated:
+	if ammo == 0 or cooldown > 0.000001 or not is_instance_valid(holder) or holder.round_over or holder.is_eliminated:
 		return
 	cooldown = shot_interval
 	ammo -= 1
-	var shot := Shot.new()
+	var shot := projectile_scene.instantiate() if projectile_scene else Shot.new()
 	holder.get_parent().add_child(shot)
 	shot.launch(holder, $Muzzle.global_transform, shot_speed, shot_force, laser_range)
 	if ammo == 0:

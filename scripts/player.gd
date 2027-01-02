@@ -105,7 +105,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_camera(event.relative * mouse_sensitivity)
+		if is_multiplayer_authority():
+			rotate_camera(event.relative * mouse_sensitivity)
 	elif not round_over and event.is_action_pressed("attack"):
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			attack()
@@ -145,10 +146,11 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	check_elimination()
-	if not round_over and not is_eliminated:
+	if not is_eliminated:
 		knockback_velocity = knockback_velocity.move_toward(Vector3.ZERO, knockback_decay * delta)
 		push_objects(delta)
-		update_attack()
+		if not round_over:
+			update_attack()
 
 
 func _dash_velocity(direction: Vector3, delta: float) -> Vector3:

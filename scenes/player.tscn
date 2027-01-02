@@ -107,7 +107,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 spring_length = 4.0
 
 [node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=640476186]
-current = true
 
 [node name="PhysicsDebug" type="Node" parent="." unique_id=381075410]
 

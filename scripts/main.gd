@@ -3,6 +3,7 @@ extends "res://scripts/victory.gd"
 const ITEMS := {
 	"Sword": preload("res://scenes/sword.tscn"),
 	"Chair": preload("res://scenes/chair.tscn"),
+	"RPG": preload("res://scenes/rpg.tscn"),
 	"Gun": preload("res://scenes/gun.tscn"),
 	"FryingPan": preload("res://scenes/frying_pan.tscn"),
 	"Basketball": preload("res://scenes/basketball.tscn"),
@@ -17,7 +18,7 @@ func _ready() -> void:
 	super()
 	if multiplayer.is_server():
 		layout_seed = randi()
-		_spawn(layout_seed)
+		_spawn(layout_seed, get_node("/root/Global").champion_path)
 	else:
 		_request_layout.rpc_id(1)
 
@@ -25,14 +26,15 @@ func _ready() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _request_layout() -> void:
 	if multiplayer.is_server():
-		_spawn.rpc_id(multiplayer.get_remote_sender_id(), layout_seed)
+		_spawn.rpc_id(multiplayer.get_remote_sender_id(), layout_seed, get_node("/root/Global").champion_path)
 
 
 @rpc("authority", "call_remote", "reliable")
-func _spawn(value: int) -> void:
+func _spawn(value: int, champion: NodePath) -> void:
 	if spawned or started:
 		return
 	spawned = true
+	_restore_champion(champion)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = value
 	var angle := rng.randf_range(0, TAU)

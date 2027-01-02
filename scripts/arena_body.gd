@@ -4,6 +4,7 @@ signal eliminated
 signal round_won
 
 enum State { ALIVE, ELIMINATED_FALLING, ELIMINATED_BOUNCING, ELIMINATED_LANDED }
+const DEATH_DURATION := 0.65
 
 @export var elimination_height: float = -5.0
 @export var ghost_jump_force: float = 8.0
@@ -25,6 +26,7 @@ var is_eliminated: bool:
 var won_round := false
 var round_over := false
 var returning_from_void := false
+var death_time := 0.0
 var movement_velocity := Vector3.ZERO
 var knockback_velocity := Vector3.ZERO
 
@@ -86,11 +88,7 @@ func end_round(winner: bool) -> void:
 	knockback_velocity = Vector3.ZERO
 	if winner:
 		keep_winner_on_stage()
-	else:
-		hide()
-		set_physics_process(false)
-		collision_layer = 0
-		collision_mask = 0
+	# Eliminated bodies keep their one-way platform collision and void motion.
 
 
 func keep_winner_on_stage() -> void:
@@ -105,7 +103,7 @@ func keep_winner_on_stage() -> void:
 
 
 func receive_knockback(impulse: Vector3, continuous_push := false) -> void:
-	if round_over:
+	if round_over and not (is_eliminated and continuous_push):
 		return
 	var multiplier := dead_knockback_multiplier if is_eliminated else 1.0
 	var hit := Vector3(impulse.x, 0.0, impulse.z) * multiplier
@@ -138,7 +136,13 @@ func update_platform_collision(surface: float) -> void:
 		returning_from_void = true
 
 
+# A single visual tumble around the capsule center, independent of void bounces.
+func death_roll() -> float:
+	return TAU * smoothstep(0.0, DEATH_DURATION, death_time)
+
+
 func move_eliminated(delta: float, direction: Vector3, jump: bool, gravity: float) -> void:
+	death_time = minf(death_time + delta, DEATH_DURATION)
 	var surface := get_arena_surface_y()
 	var grounded := state == State.ELIMINATED_LANDED
 	if jump and grounded:
