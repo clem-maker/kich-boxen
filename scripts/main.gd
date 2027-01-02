@@ -12,10 +12,13 @@ const ITEMS := {
 }
 var layout_seed: int
 var spawned := false
+var power_ups := preload("res://scripts/power_ups.gd").new()
 
 
 func _ready() -> void:
 	super()
+	power_ups.name = "PowerUps"
+	add_child(power_ups)
 	if multiplayer.is_server():
 		layout_seed = randi()
 		_spawn(layout_seed, get_node("/root/Global").champion_path)
@@ -26,7 +29,9 @@ func _ready() -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _request_layout() -> void:
 	if multiplayer.is_server():
-		_spawn.rpc_id(multiplayer.get_remote_sender_id(), layout_seed, get_node("/root/Global").champion_path)
+		var peer := multiplayer.get_remote_sender_id()
+		_spawn.rpc_id(peer, layout_seed, get_node("/root/Global").champion_path)
+		power_ups.send_state(peer)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -39,7 +44,7 @@ func _spawn(value: int, champion: NodePath) -> void:
 	rng.seed = value
 	var angle := rng.randf_range(0, TAU)
 	var sector := TAU / ITEMS.size()
-	var radius: float = $ground.ground_mesh.scale.x
+	var radius: float = $ground.current_radius
 	var surface: float = $player_adrian.get_arena_surface_y()
 	# Separate angular sectors, leaving the center, crate and rim clear.
 	for key in ITEMS:
